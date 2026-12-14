@@ -1,4 +1,626 @@
+import React, {useMemo, useState} from 'react';
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import AppHeader from '../../commonComponents/AppHeader';
+import {useCart} from '../../context/CartContext';
+import {COLORS} from '../../theme/colors';
 import styles from './style';
-// Checkout placeholder: wire shipping, payment provider and order creation after backend credentials are available.
-import React from 'react'; import {View,Text} from 'react-native'; import AppHeader from '../../commonComponents/AppHeader'; import {COLORS} from '../../theme/colors';
-export default function CheckoutScreen(){return <View style={styles.page}><AppHeader title="Checkout"/><Text style={styles.title}>Checkout</Text><Text style={styles.copy}>Shipping address, delivery method and secure payment steps will be connected here.</Text></View>};
+
+const STEPS = ['Customer Info', 'Shipping Method', 'Checkout'];
+const SHIPPING_METHOD = {
+  id: 'ups-ground',
+  name: 'UPS Ground',
+  price: 17.71,
+  estimate: '3–5 business days',
+};
+
+function FormField({
+  label,
+  value,
+  onChangeText,
+  error,
+  keyboardType = 'default',
+  autoCapitalize = 'words',
+  maxLength,
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>
+        {label}
+        <Text style={styles.requiredStar}> *</Text>
+      </Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        style={[styles.input, error && styles.inputError]}
+        placeholder={`Enter ${label.toLowerCase()}`}
+        placeholderTextColor="#8B98A5"
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        maxLength={maxLength}
+      />
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+}
+
+function formatCurrency(value) {
+  return `$${value.toFixed(2)}`;
+}
+
+export default function CheckoutScreen({navigation}) {
+  const {cartItems} = useCart();
+  const items = Object.values(cartItems);
+  const [step, setStep] = useState(0);
+  const [sameAsBilling, setSameAsBilling] = useState(true);
+  const [shippingMethod, setShippingMethod] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [billing, setBilling] = useState({
+    name: '',
+    street: '',
+    city: '',
+    state: '',
+    zip: '',
+  });
+  const [shipping, setShipping] = useState({
+    name: '',
+    street: '',
+    city: '',
+    state: '',
+    zip: '',
+  });
+  const [contact, setContact] = useState({email: '', phone: ''});
+
+  const subtotal = useMemo(
+    () =>
+      items.reduce(
+        (total, item) =>
+          total + Number(item.price) * (Number(item.quantity) || 0),
+        0,
+      ),
+    [items],
+  );
+  const shippingAddress = sameAsBilling ? billing : shipping;
+  const shippingCost = shippingMethod ? shippingMethod.price : 0;
+  const tax = subtotal * 0.08;
+  const total = subtotal + shippingCost + tax;
+
+  const updateForm = (setter, field, value, errorKey) => {
+    setter(current => ({...current, [field]: value}));
+    if (errorKey) {
+      setErrors(current => ({...current, [errorKey]: undefined}));
+    }
+  };
+
+  const validateCustomerInfo = () => {
+    const nextErrors = {};
+    const requiredFields = [
+      ['billing.name', billing.name, 'Billing name'],
+      ['billing.street', billing.street, 'Billing street address'],
+      ['billing.city', billing.city, 'Billing city'],
+      ['billing.state', billing.state, 'Billing state'],
+      ['billing.zip', billing.zip, 'Billing ZIP code'],
+      ['contact.email', contact.email, 'Email address'],
+      ['contact.phone', contact.phone, 'Phone number'],
+    ];
+
+    if (!sameAsBilling) {
+      requiredFields.push(
+        ['shipping.name', shipping.name, 'Shipping name'],
+        ['shipping.street', shipping.street, 'Shipping street address'],
+        ['shipping.city', shipping.city, 'Shipping city'],
+        ['shipping.state', shipping.state, 'Shipping state'],
+        ['shipping.zip', shipping.zip, 'Shipping ZIP code'],
+      );
+    }
+
+    requiredFields.forEach(([key, value, label]) => {
+      if (!value.trim()) {
+        nextErrors[key] = `${label} is required.`;
+      }
+    });
+
+    if (
+      contact.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim())
+    ) {
+      nextErrors['contact.email'] = 'Enter a valid email address.';
+    }
+    if (
+      billing.zip.trim() &&
+      !/^[A-Za-z0-9 -]{3,10}$/.test(billing.zip.trim())
+    ) {
+      nextErrors['billing.zip'] = 'Enter a valid ZIP or postal code.';
+    }
+    if (
+      !sameAsBilling &&
+      shipping.zip.trim() &&
+      !/^[A-Za-z0-9 -]{3,10}$/.test(shipping.zip.trim())
+    ) {
+      nextErrors['shipping.zip'] = 'Enter a valid ZIP or postal code.';
+    }
+    if (contact.phone.trim() && contact.phone.replace(/\D/g, '').length < 7) {
+      nextErrors['contact.phone'] = 'Enter a valid phone number.';
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const continueToNextStep = () => {
+    if (step === 0 && !validateCustomerInfo()) {
+      return;
+    }
+    if (step === 1 && !shippingMethod) {
+      setErrors(current => ({
+        ...current,
+        shippingMethod: 'Please select a shipping method.',
+      }));
+      return;
+    }
+    setErrors({});
+    setStep(current => Math.min(current + 1, STEPS.length - 1));
+  };
+
+  const submitOrder = () => {
+    Alert.alert(
+      'Checkout ready',
+      'Your details are complete. Order submission will be available once checkout is connected to the order service.',
+    );
+  };
+
+  const renderProgress = () => (
+    <View style={styles.progressCard}>
+      {STEPS.map((label, index) => {
+        const complete = index < step;
+        const active = index === step;
+        return (
+          <React.Fragment key={label}>
+            {index > 0 ? (
+              <View
+                style={[
+                  styles.progressLine,
+                  index <= step && styles.progressLineComplete,
+                ]}
+              />
+            ) : null}
+            <View style={styles.progressStep}>
+              <View
+                style={[
+                  styles.progressCircle,
+                  (active || complete) && styles.progressCircleActive,
+                ]}>
+                {complete ? (
+                  <Icon name="checkmark" size={17} color="#FFFFFF" />
+                ) : (
+                  <Text
+                    style={[
+                      styles.progressNumber,
+                      active && styles.progressNumberActive,
+                    ]}>
+                    {index + 1}
+                  </Text>
+                )}
+              </View>
+              <Text
+                style={[
+                  styles.progressLabel,
+                  active && styles.progressLabelActive,
+                  complete && styles.progressLabelComplete,
+                ]}>
+                {label}
+              </Text>
+            </View>
+          </React.Fragment>
+        );
+      })}
+    </View>
+  );
+
+  const renderCustomerInfo = () => (
+    <>
+      <View style={styles.sectionCard}>
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionIcon}>
+            <Icon name="receipt-outline" size={19} color={COLORS.navy} />
+          </View>
+          <View>
+            <Text style={styles.sectionTitle}>Billing Address</Text>
+            <Text style={styles.sectionHint}>Where should we bill you?</Text>
+          </View>
+        </View>
+        <FormField
+          label="Name"
+          value={billing.name}
+          error={errors['billing.name']}
+          onChangeText={value =>
+            updateForm(setBilling, 'name', value, 'billing.name')
+          }
+        />
+        <FormField
+          label="Street Address"
+          value={billing.street}
+          error={errors['billing.street']}
+          onChangeText={value =>
+            updateForm(setBilling, 'street', value, 'billing.street')
+          }
+        />
+        <View style={styles.fieldRow}>
+          <FormField
+            label="City"
+            value={billing.city}
+            error={errors['billing.city']}
+            onChangeText={value =>
+              updateForm(setBilling, 'city', value, 'billing.city')
+            }
+          />
+          <FormField
+            label="State"
+            value={billing.state}
+            error={errors['billing.state']}
+            autoCapitalize="characters"
+            maxLength={30}
+            onChangeText={value =>
+              updateForm(setBilling, 'state', value, 'billing.state')
+            }
+          />
+        </View>
+        <FormField
+          label="ZIP / Postal Code"
+          value={billing.zip}
+          error={errors['billing.zip']}
+          autoCapitalize="characters"
+          onChangeText={value =>
+            updateForm(setBilling, 'zip', value, 'billing.zip')
+          }
+        />
+      </View>
+
+      <View style={styles.sectionCard}>
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionIcon}>
+            <Icon name="call-outline" size={19} color={COLORS.navy} />
+          </View>
+          <View>
+            <Text style={styles.sectionTitle}>Contact Information</Text>
+            <Text style={styles.sectionHint}>
+              For order and delivery updates
+            </Text>
+          </View>
+        </View>
+        <FormField
+          label="Email Address"
+          value={contact.email}
+          error={errors['contact.email']}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          onChangeText={value =>
+            updateForm(setContact, 'email', value, 'contact.email')
+          }
+        />
+        <FormField
+          label="Phone Number"
+          value={contact.phone}
+          error={errors['contact.phone']}
+          keyboardType="phone-pad"
+          autoCapitalize="none"
+          onChangeText={value =>
+            updateForm(setContact, 'phone', value, 'contact.phone')
+          }
+        />
+      </View>
+
+      <View style={styles.sectionCard}>
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionIcon}>
+            <Icon name="home-outline" size={19} color={COLORS.navy} />
+          </View>
+          <View>
+            <Text style={styles.sectionTitle}>Shipping Information</Text>
+            <Text style={styles.sectionHint}>Where should we deliver?</Text>
+          </View>
+        </View>
+        <TouchableOpacity
+          style={styles.checkboxRow}
+          onPress={() => setSameAsBilling(value => !value)}
+          accessibilityRole="checkbox"
+          accessibilityState={{checked: sameAsBilling}}>
+          <View
+            style={[
+              styles.checkbox,
+              sameAsBilling && styles.checkboxChecked,
+            ]}>
+            {sameAsBilling ? (
+              <Icon name="checkmark" size={14} color="#FFFFFF" />
+            ) : null}
+          </View>
+          <Text style={styles.checkboxLabel}>
+            Same as billing address
+          </Text>
+        </TouchableOpacity>
+        {!sameAsBilling ? (
+          <>
+            <FormField
+              label="Name"
+              value={shipping.name}
+              error={errors['shipping.name']}
+              onChangeText={value =>
+                updateForm(setShipping, 'name', value, 'shipping.name')
+              }
+            />
+            <FormField
+              label="Street Address"
+              value={shipping.street}
+              error={errors['shipping.street']}
+              onChangeText={value =>
+                updateForm(setShipping, 'street', value, 'shipping.street')
+              }
+            />
+            <View style={styles.fieldRow}>
+              <FormField
+                label="City"
+                value={shipping.city}
+                error={errors['shipping.city']}
+                onChangeText={value =>
+                  updateForm(setShipping, 'city', value, 'shipping.city')
+                }
+              />
+              <FormField
+                label="State"
+                value={shipping.state}
+                error={errors['shipping.state']}
+                autoCapitalize="characters"
+                onChangeText={value =>
+                  updateForm(setShipping, 'state', value, 'shipping.state')
+                }
+              />
+            </View>
+            <FormField
+              label="ZIP / Postal Code"
+              value={shipping.zip}
+              error={errors['shipping.zip']}
+              autoCapitalize="characters"
+              onChangeText={value =>
+                updateForm(setShipping, 'zip', value, 'shipping.zip')
+              }
+            />
+          </>
+        ) : null}
+      </View>
+    </>
+  );
+
+  const renderShippingMethod = () => (
+    <View style={styles.sectionCard}>
+      <View style={styles.sectionHeading}>
+        <View style={styles.sectionIcon}>
+          <Icon name="cube-outline" size={19} color={COLORS.navy} />
+        </View>
+        <View>
+          <Text style={styles.sectionTitle}>Choose a Shipping Method</Text>
+          <Text style={styles.sectionHint}>
+            Select how you would like your order delivered.
+          </Text>
+        </View>
+      </View>
+      <Pressable
+        style={[
+          styles.shippingOption,
+          shippingMethod?.id === SHIPPING_METHOD.id &&
+            styles.shippingOptionSelected,
+        ]}
+        onPress={() => {
+          setShippingMethod(SHIPPING_METHOD);
+          setErrors(current => ({...current, shippingMethod: undefined}));
+        }}
+        accessibilityRole="radio"
+        accessibilityState={{
+          selected: shippingMethod?.id === SHIPPING_METHOD.id,
+        }}>
+        <View
+          style={[
+            styles.radioOuter,
+            shippingMethod?.id === SHIPPING_METHOD.id &&
+              styles.radioOuterSelected,
+          ]}>
+          {shippingMethod?.id === SHIPPING_METHOD.id ? (
+            <View style={styles.radioInner} />
+          ) : null}
+        </View>
+        <View style={styles.shippingOptionInfo}>
+          <Text style={styles.shippingOptionName}>{SHIPPING_METHOD.name}</Text>
+          <Text style={styles.shippingEstimate}>
+            Estimated delivery: {SHIPPING_METHOD.estimate}
+          </Text>
+        </View>
+        <Text style={styles.shippingPrice}>
+          {formatCurrency(SHIPPING_METHOD.price)}
+        </Text>
+      </Pressable>
+      {errors.shippingMethod ? (
+        <Text style={styles.errorText}>{errors.shippingMethod}</Text>
+      ) : null}
+      <View style={styles.secureNote}>
+        <Icon name="information-circle-outline" size={19} color={COLORS.blue} />
+        <Text style={styles.secureNoteText}>
+          Delivery estimates begin once your order ships.
+        </Text>
+      </View>
+    </View>
+  );
+
+  const renderOrderReview = () => (
+    <>
+      <View style={styles.reviewGrid}>
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Customer Information</Text>
+          <Text style={styles.reviewName}>{billing.name}</Text>
+          <Text style={styles.reviewText}>{contact.email}</Text>
+          <Text style={styles.reviewText}>{contact.phone}</Text>
+        </View>
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Shipping Address</Text>
+          <Text style={styles.reviewName}>{shippingAddress.name}</Text>
+          <Text style={styles.reviewText}>{shippingAddress.street}</Text>
+          <Text style={styles.reviewText}>
+            {shippingAddress.city}, {shippingAddress.state}{' '}
+            {shippingAddress.zip}
+          </Text>
+          <Text style={styles.reviewText}>
+            {shippingMethod?.name || 'No method selected'}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.sectionCard}>
+        <Text style={styles.sectionTitle}>Order Summary</Text>
+        {items.map(item => {
+          const quantity = Number(item.quantity) || 0;
+          const imageUri = item.attributes?.product_image;
+          return (
+            <View style={styles.orderItem} key={item.id}>
+              {imageUri ? (
+                <Image
+                  source={{uri: imageUri}}
+                  style={styles.orderImage}
+                  resizeMode="contain"
+                />
+              ) : (
+                <View style={styles.orderImagePlaceholder}>
+                  <Icon name="image-outline" size={22} color="#8593A0" />
+                </View>
+              )}
+              <View style={styles.orderItemInfo}>
+                <Text style={styles.orderItemName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <Text style={styles.orderItemMeta}>Qty {quantity}</Text>
+              </View>
+              <View style={styles.orderItemPrice}>
+                <Text style={styles.orderItemMeta}>
+                  {formatCurrency(Number(item.price))} each
+                </Text>
+                <Text style={styles.orderItemTotal}>
+                  {formatCurrency(Number(item.price) * quantity)}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+        <View style={styles.summaryDivider} />
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Subtotal</Text>
+          <Text style={styles.summaryValue}>{formatCurrency(subtotal)}</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Shipping</Text>
+          <Text style={styles.summaryValue}>
+            {formatCurrency(shippingCost)}
+          </Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Estimated tax</Text>
+          <Text style={styles.summaryValue}>{formatCurrency(tax)}</Text>
+        </View>
+        <View style={[styles.summaryRow, styles.grandTotalRow]}>
+          <Text style={styles.grandTotalLabel}>Total</Text>
+          <Text style={styles.grandTotalValue}>{formatCurrency(total)}</Text>
+        </View>
+      </View>
+    </>
+  );
+
+  const stepContent = [
+    renderCustomerInfo,
+    renderShippingMethod,
+    renderOrderReview,
+  ][step]();
+
+  return (
+    <View style={styles.page}>
+      <AppHeader title="Checkout" onBack={() => navigation.goBack()} />
+      {renderProgress()}
+      <KeyboardAvoidingView
+        style={styles.content}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <Text style={styles.stepEyebrow}>STEP {step + 1} OF 3</Text>
+          <Text style={styles.pageTitle}>{STEPS[step]}</Text>
+          <Text style={styles.pageSubtitle}>
+            {step === 0
+              ? 'Enter your billing, delivery, and contact details.'
+              : step === 1
+                ? 'Choose the delivery option that works for you.'
+                : 'Review your information and order before submitting.'}
+          </Text>
+
+          {items.length ? (
+            stepContent
+          ) : (
+            <View style={styles.emptyCart}>
+              <Icon name="cart-outline" size={42} color={COLORS.muted} />
+              <Text style={styles.emptyTitle}>Your cart is empty</Text>
+              <Text style={styles.emptyText}>
+                Add a product before continuing to checkout.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <View style={styles.footer}>
+        {step > 0 ? (
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => {
+              setErrors({});
+              setStep(current => Math.max(current - 1, 0));
+            }}
+            accessibilityRole="button">
+            <Icon name="arrow-back" size={18} color={COLORS.navy} />
+            <Text style={styles.backButtonText}>Back</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button">
+            <Icon name="arrow-back" size={18} color={COLORS.navy} />
+            <Text style={styles.backButtonText}>Cart</Text>
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          style={[
+            styles.nextButton,
+            !items.length && styles.nextButtonDisabled,
+          ]}
+          disabled={!items.length}
+          onPress={
+            step === STEPS.length - 1 ? submitOrder : continueToNextStep
+          }
+          accessibilityRole="button">
+          <Text style={styles.nextButtonText}>
+            {step === STEPS.length - 1 ? 'Submit Order' : 'Continue'}
+          </Text>
+          {step < STEPS.length - 1 ? (
+            <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+          ) : null}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
