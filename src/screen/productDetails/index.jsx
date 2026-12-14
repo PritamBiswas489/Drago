@@ -10,7 +10,10 @@ import {
   Share,
   Alert,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {PRODUCTS} from '../../data/products';
 import api from '../../config/frontApi.config';
@@ -50,6 +53,7 @@ function formatDescription(description) {
 }
 
 export default function ProductDetailsScreen({route, navigation}) {
+  const insets = useSafeAreaInsets();
   const initialProduct = route.params?.product || PRODUCTS[2];
   const slug = initialProduct.product_slug;
   const {addCartItem} = useCart();
@@ -254,7 +258,7 @@ export default function ProductDetailsScreen({route, navigation}) {
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Icon name="chevron-back" size={38} color="#FFFFFF" />
+            <Icon name="chevron-back" size={27} color="#FFFFFF" />
           </TouchableOpacity>
 
           <View style={styles.headerSpacer} />
@@ -266,7 +270,7 @@ export default function ProductDetailsScreen({route, navigation}) {
             accessibilityRole="button"
             accessibilityLabel="Share product"
           >
-            <Icon name="share-outline" size={34} color="#FFFFFF" />
+            <Icon name="share-outline" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -280,7 +284,7 @@ export default function ProductDetailsScreen({route, navigation}) {
           >
             <Icon
               name={isFavorite ? 'heart' : 'heart-outline'}
-              size={36}
+              size={23}
               color={isFavorite ? '#F32332' : '#FFFFFF'}
             />
           </TouchableOpacity>
@@ -319,6 +323,25 @@ export default function ProductDetailsScreen({route, navigation}) {
                   style={styles.mainImage}
                   resizeMode="contain"
                 />
+              ) : (
+                <View style={styles.imagePlaceholder}>
+                  <Icon
+                    name="image-outline"
+                    size={42}
+                    color={COLORS.muted}
+                  />
+                  <Text style={styles.imagePlaceholderText}>
+                    Image unavailable
+                  </Text>
+                </View>
+              )}
+              {galleryImages.length > 1 ? (
+                <View style={styles.imageCounter}>
+                  <Icon name="images-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.imageCounterText}>
+                    {selectedImage + 1} / {galleryImages.length}
+                  </Text>
+                </View>
               ) : null}
             </View>
 
@@ -351,21 +374,37 @@ export default function ProductDetailsScreen({route, navigation}) {
 
           <View style={styles.body}>
             <Text style={styles.name}>{productName}</Text>
-            <Text style={styles.price}>
-              {variants.length && !selectedVariant
-                ? lowestVariantPrice == null
-                  ? 'Price unavailable'
-                  : lowestVariantPrice === highestVariantPrice
-                    ? `$${lowestVariantPrice.toFixed(2)}`
-                    : `$${lowestVariantPrice.toFixed(2)} - $${highestVariantPrice.toFixed(2)}`
-                : validPrice == null
-                  ? 'Price unavailable'
-                  : `$${validPrice.toFixed(2)}`}
-            </Text>
+            <View style={styles.priceBlock}>
+              <Text style={styles.price}>
+                {variants.length && !selectedVariant
+                  ? lowestVariantPrice == null
+                    ? 'Price unavailable'
+                    : lowestVariantPrice === highestVariantPrice
+                      ? `$${lowestVariantPrice.toFixed(2)}`
+                      : `$${lowestVariantPrice.toFixed(2)} - $${highestVariantPrice.toFixed(2)}`
+                  : validPrice == null
+                    ? 'Price unavailable'
+                    : `$${validPrice.toFixed(2)}`}
+              </Text>
+              {variants.length ? (
+                <Text style={styles.priceCaption}>
+                  {selectedVariant ? 'Selected option price' : 'Price range'}
+                </Text>
+              ) : null}
+            </View>
 
             {variants.length ? (
               <>
-                <Text style={styles.sectionLabel}>Select Option</Text>
+                <View style={styles.sectionTitleRow}>
+                  <Text style={styles.sectionLabel}>Select an option</Text>
+                  <Text
+                    style={[
+                      styles.optionStatus,
+                      selectedVariant && styles.optionStatusSelected,
+                    ]}>
+                    {selectedVariant ? 'Selected' : 'Required'}
+                  </Text>
+                </View>
                 <View style={styles.variantList}>
                   {variants.map(variant => {
                     const selected =
@@ -385,16 +424,27 @@ export default function ProductDetailsScreen({route, navigation}) {
                           selected && styles.variantOptionSelected,
                         ]}
                         accessibilityRole="button"
+                        accessibilityState={{selected}}
                         accessibilityLabel={`${variant.name}, ${
                           price == null ? 'price unavailable' : `$${price.toFixed(2)}`
                         }`}>
-                        <Text
-                          style={[
-                            styles.variantName,
-                            selected && styles.variantTextSelected,
-                          ]}>
-                          {variant.name}
-                        </Text>
+                        <View style={styles.variantHeader}>
+                          <Text
+                            style={[
+                              styles.variantName,
+                              selected && styles.variantTextSelected,
+                            ]}
+                            numberOfLines={2}>
+                            {variant.name}
+                          </Text>
+                          {selected ? (
+                            <Icon
+                              name="checkmark-circle"
+                              size={18}
+                              color={COLORS.blue}
+                            />
+                          ) : null}
+                        </View>
                         <Text
                           style={[
                             styles.variantPrice,
@@ -411,7 +461,12 @@ export default function ProductDetailsScreen({route, navigation}) {
               </>
             ) : !product.product_slug ? (
               <>
-                <Text style={styles.sectionLabel}>Rod Length</Text>
+                <View style={styles.sectionTitleRow}>
+                  <Text style={styles.sectionLabel}>Rod length</Text>
+                  <Text style={[styles.optionStatus, styles.optionStatusSelected]}>
+                    Selected
+                  </Text>
+                </View>
                 <View style={styles.lengthRow}>
                   {ROD_LENGTHS.map(length => {
                     const selected = selectedLength === length;
@@ -439,7 +494,10 @@ export default function ProductDetailsScreen({route, navigation}) {
             ) : null}
 
             <View style={styles.quantityRow}>
-              <Text style={styles.quantityLabel}>Qty</Text>
+              <View>
+                <Text style={styles.quantityLabel}>Quantity</Text>
+                <Text style={styles.quantityHint}>Choose how many to add</Text>
+              </View>
               <View style={styles.quantityControl}>
                 <TouchableOpacity
                   onPress={() => setQuantity(value => Math.max(1, value - 1))}
@@ -465,22 +523,38 @@ export default function ProductDetailsScreen({route, navigation}) {
               </View>
             </View>
 
-            <TouchableOpacity
-              style={styles.addToCartButton}
-              activeOpacity={0.85}
-              onPress={handleAddToCart}
-            >
-              <Icon name="cart-outline" size={34} color="#FFFFFF" />
-              <Text style={styles.addToCartText}>Add to Cart</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.sectionLabel}>Product Overview</Text>
-            <Text style={styles.description}>
-              {description ||
-                'High-performance fishing rod designed for superior strength, sensitivity and control.'}
-            </Text>
+            <View style={styles.overviewCard}>
+              <View style={styles.overviewHeading}>
+                <Icon
+                  name="information-circle-outline"
+                  size={20}
+                  color={COLORS.blue}
+                />
+                <Text style={styles.overviewTitle}>Product overview</Text>
+              </View>
+              <Text style={styles.description}>
+                {description ||
+                  'High-performance fishing rod designed for superior strength, sensitivity and control.'}
+              </Text>
+            </View>
           </View>
         </ScrollView>
+
+        <View
+          style={[
+            styles.bottomAction,
+            {paddingBottom: Math.max(insets.bottom, 12)},
+          ]}>
+          <TouchableOpacity
+            style={styles.addToCartButton}
+            activeOpacity={0.85}
+            onPress={handleAddToCart}
+            accessibilityRole="button">
+            <Icon name="cart-outline" size={21} color="#FFFFFF" />
+            <Text style={styles.addToCartText}>Add to cart</Text>
+            <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
       </View>
     </SafeAreaView>
   );
