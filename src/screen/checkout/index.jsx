@@ -1,8 +1,10 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +16,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
+import api from '../../config/frontApi.config';
 import {useCart} from '../../context/CartContext';
 import {COLORS} from '../../theme/colors';
 import styles from './style';
@@ -56,6 +59,30 @@ function FormField({
   );
 }
 
+function StateField({label, value, onPress, error}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>
+        {label}
+        <Text style={styles.requiredStar}> *</Text>
+      </Text>
+      <Pressable
+        style={[styles.input, styles.stateInput, error && styles.inputError]}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${value || 'select state'}`}>
+        <Text
+          numberOfLines={1}
+          style={[styles.stateValue, !value && styles.statePlaceholder]}>
+          {value || 'Select state'}
+        </Text>
+        <Icon name="chevron-down" size={18} color={COLORS.muted} />
+      </Pressable>
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+}
+
 function formatCurrency(value) {
   return `$${value.toFixed(2)}`;
 }
@@ -68,6 +95,10 @@ export default function CheckoutScreen({navigation}) {
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const [shippingMethod, setShippingMethod] = useState(null);
   const [couponCode, setCouponCode] = useState('');
+  const [states, setStates] = useState([]);
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [statesError, setStatesError] = useState('');
+  const [statePicker, setStatePicker] = useState(null);
   const [errors, setErrors] = useState({});
   const [billing, setBilling] = useState({
     name: '',
@@ -84,6 +115,42 @@ export default function CheckoutScreen({navigation}) {
     zip: '',
   });
   const [contact, setContact] = useState({email: '', phone: ''});
+
+  const loadStates = useCallback(async () => {
+    setStatesLoading(true);
+    setStatesError('');
+
+    try {
+      const response = await api.get('/checkout/states');
+      if (
+        response.data?.status !== 'success' ||
+        !Array.isArray(response.data?.data)
+      ) {
+        throw new Error('Invalid states response.');
+      }
+
+      const availableStates = response.data.data.filter(
+        state => state && typeof state.name === 'string' && state.name.trim(),
+      );
+      if (!availableStates.length) {
+        throw new Error('No states were returned by the server.');
+      }
+      setStates(availableStates);
+    } catch (error) {
+      console.error('Failed to load checkout states:', error);
+      setStatesError(
+        error.response?.data?.message ||
+          error.message ||
+          'Unable to load states. Please try again.',
+      );
+    } finally {
+      setStatesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStates();
+  }, [loadStates]);
 
   const subtotal = useMemo(
     () =>
@@ -195,6 +262,15 @@ export default function CheckoutScreen({navigation}) {
     );
   };
 
+  const chooseState = selectedState => {
+    if (statePicker === 'billing') {
+      updateForm(setBilling, 'state', selectedState.name, 'billing.state');
+    } else if (statePicker === 'shipping') {
+      updateForm(setShipping, 'state', selectedState.name, 'shipping.state');
+    }
+    setStatePicker(null);
+  };
+
   const renderProgress = () => (
     <View style={styles.progressCard}>
       {STEPS.map((label, index) => {
@@ -245,6 +321,21 @@ export default function CheckoutScreen({navigation}) {
 
   const renderCustomerInfo = () => (
     <>
+      {statesError ? (
+        <View style={styles.stateLoadError}>
+          <Text style={styles.stateLoadErrorText}>
+            Could not load the state list. {statesError}
+          </Text>
+          <TouchableOpacity
+            onPress={loadStates}
+            accessibilityRole="button"
+            disabled={statesLoading}>
+            <Text style={styles.stateRetryText}>
+              {statesLoading ? 'Loading…' : 'Retry'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeading}>
           <View style={styles.sectionIcon}>
@@ -280,15 +371,11 @@ export default function CheckoutScreen({navigation}) {
               updateForm(setBilling, 'city', value, 'billing.city')
             }
           />
-          <FormField
+          <StateField
             label="State"
             value={billing.state}
+            onPress={() => setStatePicker('billing')}
             error={errors['billing.state']}
-            autoCapitalize="characters"
-            maxLength={30}
-            onChangeText={value =>
-              updateForm(setBilling, 'state', value, 'billing.state')
-            }
           />
         </View>
         <FormField
@@ -391,14 +478,11 @@ export default function CheckoutScreen({navigation}) {
                   updateForm(setShipping, 'city', value, 'shipping.city')
                 }
               />
-              <FormField
+              <StateField
                 label="State"
                 value={shipping.state}
+                onPress={() => setStatePicker('shipping')}
                 error={errors['shipping.state']}
-                autoCapitalize="characters"
-                onChangeText={value =>
-                  updateForm(setShipping, 'state', value, 'shipping.state')
-                }
               />
             </View>
             <FormField
@@ -689,6 +773,67 @@ export default function CheckoutScreen({navigation}) {
           ) : null}
         </TouchableOpacity>
       </View>
+      <Modal
+        visible={statePicker !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setStatePicker(null)}>
+        <View style={styles.stateModalBackdrop}>
+          <Pressable
+            style={styles.stateModalDismiss}
+            onPress={() => setStatePicker(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Close state list"
+          />
+          <View style={styles.stateModalCard}>
+            <View style={styles.stateModalHeader}>
+              <Text style={styles.stateModalTitle}>Select a state</Text>
+              <Pressable
+                onPress={() => setStatePicker(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Close state list">
+                <Icon name="close" size={23} color={COLORS.navy} />
+              </Pressable>
+            </View>
+            {statesLoading ? (
+              <View style={styles.stateModalStatus}>
+                <ActivityIndicator size="small" color={COLORS.blue} />
+                <Text style={styles.stateModalMessage}>Loading states…</Text>
+              </View>
+            ) : statesError ? (
+              <View style={styles.stateModalStatus}>
+                <Text style={styles.stateModalError}>
+                  Could not load states. {statesError}
+                </Text>
+                <TouchableOpacity
+                  style={styles.stateRetryButton}
+                  onPress={loadStates}
+                  accessibilityRole="button">
+                  <Text style={styles.stateRetryButtonText}>Try again</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <ScrollView
+                style={styles.stateList}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}>
+                {states.map(state => (
+                  <Pressable
+                    key={state.id}
+                    style={styles.stateOption}
+                    onPress={() => chooseState(state)}
+                    accessibilityRole="button">
+                    <Text style={styles.stateOptionName}>{state.name}</Text>
+                    {state.iso2 ? (
+                      <Text style={styles.stateOptionCode}>{state.iso2}</Text>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
