@@ -7,11 +7,13 @@ import {
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
 import PrimaryButton from '../../commonComponents/PrimaryButton';
 import {useCart} from '../../context/CartContext';
 import styles from './style';
 export default function CartScreen({navigation}) {
+  const insets = useSafeAreaInsets();
   const {cartItems, removeCartItem, updateCartItemQuantity} = useCart();
   const items = Object.values(cartItems);
   const itemCount = items.reduce(
@@ -131,7 +133,11 @@ export default function CartScreen({navigation}) {
               Total <Text>${(subtotal + shipping + tax).toFixed(2)}</Text>
             </Text>
           </View>
-          <View style={styles.bottom}>
+          <View
+            style={[
+              styles.bottom,
+              {paddingBottom: Math.max(insets.bottom, 18)},
+            ]}>
             <PrimaryButton
               title="Proceed to Checkout"
               onPress={() => navigation.navigate('Checkout')}

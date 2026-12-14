@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
 import {useCart} from '../../context/CartContext';
 import {COLORS} from '../../theme/colors';
@@ -60,11 +61,13 @@ function formatCurrency(value) {
 }
 
 export default function CheckoutScreen({navigation}) {
+  const insets = useSafeAreaInsets();
   const {cartItems} = useCart();
   const items = Object.values(cartItems);
   const [step, setStep] = useState(0);
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const [shippingMethod, setShippingMethod] = useState(null);
+  const [couponCode, setCouponCode] = useState('');
   const [errors, setErrors] = useState({});
   const [billing, setBilling] = useState({
     name: '',
@@ -177,6 +180,18 @@ export default function CheckoutScreen({navigation}) {
     Alert.alert(
       'Checkout ready',
       'Your details are complete. Order submission will be available once checkout is connected to the order service.',
+    );
+  };
+
+  const applyCoupon = () => {
+    if (!couponCode.trim()) {
+      Alert.alert('Promo code required', 'Enter a promo code to continue.');
+      return;
+    }
+
+    Alert.alert(
+      'Promo codes unavailable',
+      'Promo codes cannot be validated until checkout is connected to the store service.',
     );
   };
 
@@ -477,9 +492,58 @@ export default function CheckoutScreen({navigation}) {
             {shippingAddress.city}, {shippingAddress.state}{' '}
             {shippingAddress.zip}
           </Text>
-          <Text style={styles.reviewText}>
-            {shippingMethod?.name || 'No method selected'}
+        </View>
+      </View>
+
+      <View style={styles.sectionCard}>
+        <View style={styles.reviewCardHeader}>
+          <Text style={styles.sectionTitle}>Shipping Method</Text>
+          <TouchableOpacity
+            onPress={() => setStep(1)}
+            accessibilityRole="button"
+            accessibilityLabel="Change shipping method">
+            <Text style={styles.reviewChange}>Change</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={[styles.shippingOption, styles.shippingOptionSelected]}>
+          <View style={[styles.radioOuter, styles.radioOuterSelected]}>
+            <View style={styles.radioInner} />
+          </View>
+          <View style={styles.shippingOptionInfo}>
+            <Text style={styles.shippingOptionName}>
+              {shippingMethod?.name || 'No method selected'}
+            </Text>
+            <Text style={styles.shippingEstimate}>
+              {shippingMethod?.estimate || 'Select a shipping method'}
+            </Text>
+          </View>
+          <Text style={styles.shippingPrice}>
+            {formatCurrency(shippingCost)}
           </Text>
+        </View>
+      </View>
+
+      <View style={[styles.sectionCard, styles.couponCard]}>
+        <Text style={styles.couponTitle}>Apply promo code</Text>
+        <View style={styles.couponControls}>
+          <TextInput
+            value={couponCode}
+            onChangeText={setCouponCode}
+            style={styles.couponInput}
+            placeholder="Enter promo code"
+            placeholderTextColor="#8B8064"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="Promo code"
+            returnKeyType="done"
+            onSubmitEditing={applyCoupon}
+          />
+          <TouchableOpacity
+            style={styles.couponApplyButton}
+            onPress={applyCoupon}
+            accessibilityRole="button">
+            <Text style={styles.couponApplyText}>Apply</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -582,7 +646,11 @@ export default function CheckoutScreen({navigation}) {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          {paddingBottom: Math.max(insets.bottom, 16)},
+        ]}>
         {step > 0 ? (
           <TouchableOpacity
             style={styles.backButton}

@@ -254,6 +254,17 @@ const styles = StyleSheet.create({
   reviewGrid: {
     gap: 0,
   },
+  reviewCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  reviewChange: {
+    color: COLORS.blue,
+    fontSize: 13,
+    fontWeight: '700',
+  },
   reviewName: {
     color: COLORS.ink,
     fontSize: 14,
@@ -265,6 +276,46 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     marginTop: 4,
+  },
+  couponCard: {
+    backgroundColor: '#FFFBE0',
+    borderColor: '#F2E7B5',
+    padding: 10,
+  },
+  couponTitle: {
+    color: '#302514',
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: 10,
+  },
+  couponControls: {
+    height: 42,
+    flexDirection: 'row',
+    overflow: 'hidden',
+    borderColor: '#E8D8A5',
+    borderWidth: 1,
+    borderRadius: 5,
+  },
+  couponInput: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: '#FFFDF4',
+    color: COLORS.ink,
+    fontSize: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 0,
+  },
+  couponApplyButton: {
+    minWidth: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.cyan,
+    paddingHorizontal: 15,
+  },
+  couponApplyText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
   },
   orderItem: {
     flexDirection: 'row',
