@@ -1,5 +1,6 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   FlatList,
@@ -10,26 +11,141 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {PRODUCTS} from '../../data/products';
+import api from '../../config/frontApi.config';
 import {COLORS} from '../../theme/colors';
 import styles from './style';
 
 const FILTERS = ['All', 'Spinning', 'Casting', 'Offshore'];
 
-export default function ShopScreen({navigation}) {
+function mapApiProduct(product) {
+  const variants = Array.isArray(product.product_attribute_item)
+    ? product.product_attribute_item
+    : [];
+  const variant = variants[0];
+  const variantImage = variant?.product_attribute_item_image?.[0]?.image_name_full;
+  const productImage =
+    product.main_image_name_full ||
+    product.product_image?.[0]?.product_img_full ||
+    variantImage;
+  const variantPrices = variants
+    .map(item => {
+      const value =
+        item.sale_price != null && item.sale_price !== ''
+          ? item.sale_price
+          : item.price;
+      const price = Number(value);
+      return value != null && value !== '' && Number.isFinite(price)
+        ? price
+        : null;
+    })
+    .filter(price => price != null);
+  const fallbackValue =
+    product.product_offerprice != null && product.product_offerprice !== ''
+      ? product.product_offerprice
+      : product.product_price;
+  const fallbackPrice = Number(fallbackValue);
+  const prices = variantPrices.length
+    ? variantPrices
+    : fallbackValue != null &&
+        fallbackValue !== '' &&
+        Number.isFinite(fallbackPrice)
+      ? [fallbackPrice]
+      : [];
+  const lowestPrice = prices.length ? Math.min(...prices) : null;
+  const highestPrice = prices.length ? Math.max(...prices) : null;
+
+  return {
+    ...product,
+    id: String(product.id),
+    name: product.product_title || product.name,
+    price: lowestPrice,
+    priceLabel:
+      lowestPrice == null
+        ? null
+        : lowestPrice === highestPrice
+          ? `$${lowestPrice.toFixed(2)}`
+          : `$${lowestPrice.toFixed(2)} - $${highestPrice.toFixed(2)}`,
+    image: productImage ? {uri: productImage} : null,
+    description: product.product_desc || undefined,
+  };
+}
+
+export default function ShopScreen({navigation, route}) {
   const [activeFilter, setActiveFilter] = useState('All');
   const [filtersVisible, setFiltersVisible] = useState(true);
   const [sortAscending, setSortAscending] = useState(true);
   const [wishlistIds, setWishlistIds] = useState([]);
+  const [categoryProducts, setCategoryProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(
+    route?.params?.categoryId != null && route?.params?.typeId != null,
+  );
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  const categoryId = route?.params?.categoryId;
+  const typeId = route?.params?.typeId;
+  const isTypeFiltered = categoryId != null && typeId != null;
+
+  const loadCategoryProducts = useCallback(
+    async (refresh = false) => {
+      if (!isTypeFiltered) {
+        return;
+      }
+
+      if (refresh) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
+      }
+      setHasError(false);
+
+      try {
+        const response = await api.get('/products', {
+          params: {
+            page: 1,
+            category_id: categoryId,
+            type_id: typeId,
+          },
+        });
+        const products = response.data?.data?.data;
+        if (
+          response.data?.status !== 'success' ||
+          !Array.isArray(products)
+        ) {
+          throw new Error('Invalid products response');
+        }
+
+        setCategoryProducts(products.map(mapApiProduct));
+      } catch (error) {
+        console.error('Failed to load products for category type:', error);
+        setHasError(true);
+      } finally {
+        if (refresh) {
+          setIsRefreshing(false);
+        } else {
+          setIsLoading(false);
+        }
+      }
+    },
+    [categoryId, isTypeFiltered, typeId],
+  );
+
+  useEffect(() => {
+    if (isTypeFiltered) {
+      loadCategoryProducts();
+    }
+  }, [isTypeFiltered, loadCategoryProducts]);
 
   const visibleProducts = useMemo(() => {
-    const filtered = activeFilter === 'All'
-      ? [...PRODUCTS]
-      : PRODUCTS.filter(product => product.category === activeFilter);
+    const products = isTypeFiltered ? categoryProducts : PRODUCTS;
+    const filtered = isTypeFiltered || activeFilter === 'All'
+      ? [...products]
+      : products.filter(product => product.category === activeFilter);
 
     return filtered.sort((a, b) =>
-      sortAscending ? a.price - b.price : b.price - a.price,
+      sortAscending ? Number(a.price) - Number(b.price) : Number(b.price) - Number(a.price),
     );
-  }, [activeFilter, sortAscending]);
+  }, [activeFilter, categoryProducts, isTypeFiltered, sortAscending]);
 
   const toggleWishlist = productId => {
     setWishlistIds(current =>
@@ -47,7 +163,11 @@ export default function ShopScreen({navigation}) {
         style={styles.card}
         onPress={() => navigation.navigate('ProductDetails', {product: item})}>
         <View style={styles.imageWrap}>
-          <Image source={item.image} style={styles.image} resizeMode="cover" />
+          {item.image ? (
+            <Image source={item.image} style={styles.image} resizeMode="cover" />
+          ) : (
+            <View style={styles.imagePlaceholder} />
+          )}
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => toggleWishlist(item.id)}
@@ -62,7 +182,12 @@ export default function ShopScreen({navigation}) {
           </TouchableOpacity>
         </View>
         <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
-        <Text style={styles.price}>${Number(item.price).toFixed(2)}</Text>
+        <Text style={styles.price} numberOfLines={2}>
+          {item.priceLabel ||
+            (item.price != null && Number.isFinite(Number(item.price))
+              ? `$${Number(item.price).toFixed(2)}`
+              : 'Price unavailable')}
+        </Text>
       </Pressable>
     );
   };
@@ -89,11 +214,18 @@ export default function ShopScreen({navigation}) {
           hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
           onPress={() => setFiltersVisible(value => !value)}
           accessibilityRole="button"
-          accessibilityLabel="Show or hide product filters">
-          <Icon name="options" size={30} color="#FFFFFF" />
+          accessibilityLabel="Show or hide product filters"
+          disabled={isTypeFiltered}>
+          {!isTypeFiltered ? (
+            <Icon name="options" size={30} color="#FFFFFF" />
+          ) : null}
         </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>Custom Rods</Text>
+        <Text style={styles.headerTitle}>
+          {isTypeFiltered
+            ? route?.params?.typeName || route?.params?.categoryTitle || 'Shop'
+            : 'Custom Rods'}
+        </Text>
 
         <TouchableOpacity
           style={styles.headerAction}
@@ -101,12 +233,14 @@ export default function ShopScreen({navigation}) {
           hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
           onPress={() => setSortAscending(value => !value)}
           accessibilityRole="button"
-          accessibilityLabel={sortAscending ? 'Sort by price high to low' : 'Sort by price low to high'}>
+          accessibilityLabel={
+            sortAscending ? 'Sort by price high to low' : 'Sort by price low to high'
+          }>
           <Icon name="swap-vertical" size={30} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
-      {filtersVisible ? (
+      {!isTypeFiltered && filtersVisible ? (
         <View style={styles.filters}>
           {FILTERS.map(filter => {
             const selected = activeFilter === filter;
@@ -126,8 +260,8 @@ export default function ShopScreen({navigation}) {
       ) : null}
 
       <FlatList
-        key={filtersVisible ? 'filters-visible' : 'filters-hidden'}
-        data={visibleProducts}
+        key={`${isTypeFiltered ? 'type' : 'shop'}-${filtersVisible}`}
+        data={isLoading ? [] : visibleProducts}
         numColumns={2}
         keyExtractor={item => item.id}
         renderItem={renderProduct}
@@ -135,10 +269,37 @@ export default function ShopScreen({navigation}) {
         columnWrapperStyle={styles.columnWrapper}
         showsVerticalScrollIndicator={false}
         extraData={wishlistIds}
+        onRefresh={
+          isTypeFiltered ? () => loadCategoryProducts(true) : undefined
+        }
+        refreshing={isRefreshing}
+        ListHeaderComponent={
+          isLoading ? (
+            <ActivityIndicator
+              style={styles.loadingIndicator}
+              size="large"
+              color={COLORS.navy}
+            />
+          ) : null
+        }
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No rods found in this category.</Text>
-          </View>
+          isLoading ? null : (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>
+                {hasError
+                  ? 'Unable to load products.'
+                  : 'No products found in this category.'}
+              </Text>
+              {hasError ? (
+                <TouchableOpacity
+                  onPress={loadCategoryProducts}
+                  style={styles.retryButton}
+                  accessibilityRole="button">
+                  <Text style={styles.retryText}>Try again</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )
         }
       />
     </View>

@@ -105,7 +105,22 @@ export default function CategoryTypeScreen({navigation, route}) {
   }, [isLoading, pulse]);
 
   const renderCategoryType = ({item}) => (
-    <View style={styles.card}>
+    <TouchableOpacity
+      style={styles.card}
+      activeOpacity={0.8}
+      onPress={() =>
+        navigation.navigate('Main', {
+          screen: 'Shop',
+          params: {
+            categoryId: category.id,
+            typeId: item.id,
+            categoryTitle: category.title,
+            typeName: item.typename,
+          },
+        })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`View ${item.typename} products`}>
       {item.typeimage_full ? (
         <Image
           source={{uri: item.typeimage_full}}
@@ -117,7 +132,7 @@ export default function CategoryTypeScreen({navigation, route}) {
         <View style={styles.imagePlaceholder} />
       )}
       <Text style={styles.name}>{item.typename}</Text>
-    </View>
+    </TouchableOpacity>
   );
 
   return (

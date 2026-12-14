@@ -97,6 +97,11 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  imagePlaceholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#EAF0F6',
+  },
   heart: {
     position: 'absolute',
     top: 9,
@@ -124,7 +129,7 @@ const styles = StyleSheet.create({
   },
   price: {
     color: '#090909',
-    fontSize: 24,
+    fontSize: 16,
     lineHeight: 29,
     fontWeight: '800',
     marginTop: 3,
@@ -138,6 +143,22 @@ const styles = StyleSheet.create({
   emptyText: {
     color: COLORS.muted,
     fontSize: 15,
+    textAlign: 'center',
+  },
+  loadingIndicator: {
+    paddingVertical: 36,
+  },
+  retryButton: {
+    marginTop: 16,
+    backgroundColor: COLORS.navy,
+    borderRadius: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
 });
 
