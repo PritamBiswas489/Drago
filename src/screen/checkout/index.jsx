@@ -97,6 +97,10 @@ export default function CheckoutScreen({navigation}) {
   const [isShippingLoading, setIsShippingLoading] = useState(false);
   const [shippingError, setShippingError] = useState('');
   const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [isCouponLoading, setIsCouponLoading] = useState(false);
+  const [couponSuccess, setCouponSuccess] = useState(null);
   const [states, setStates] = useState([]);
   const [statesLoading, setStatesLoading] = useState(true);
   const [statesError, setStatesError] = useState('');
@@ -199,6 +203,15 @@ export default function CheckoutScreen({navigation}) {
     loadTaxSettings();
   }, [loadTaxSettings]);
 
+  useEffect(() => {
+    if (!couponSuccess) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setCouponSuccess(null), 2400);
+    return () => clearTimeout(timer);
+  }, [couponSuccess]);
+
   const subtotal = useMemo(
     () =>
       items.reduce(
@@ -210,15 +223,18 @@ export default function CheckoutScreen({navigation}) {
   );
   const shippingAddress = sameAsBilling ? billing : shipping;
   const shippingCost = shippingMethod ? shippingMethod.price : 0;
+  const discountAmount = appliedCoupon?.discountAmount || 0;
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const tax =
     serviceTaxRate === null
       ? null
       : Math.round(
-          (((subtotal + shippingCost) * serviceTaxRate) / 100 +
+          (((discountedSubtotal + shippingCost) * serviceTaxRate) / 100 +
             Number.EPSILON) *
             100,
         ) / 100;
-  const total = tax === null ? null : subtotal + shippingCost + tax;
+  const total =
+    tax === null ? null : discountedSubtotal + shippingCost + tax;
 
   const updateForm = (setter, field, value, errorKey) => {
     setter(current => ({...current, [field]: value}));
@@ -371,16 +387,120 @@ export default function CheckoutScreen({navigation}) {
     );
   };
 
-  const applyCoupon = () => {
-    if (!couponCode.trim()) {
-      Alert.alert('Promo code required', 'Enter a promo code to continue.');
+  const applyCoupon = async () => {
+    if (isCouponLoading || appliedCoupon) {
       return;
     }
 
-    Alert.alert(
-      'Promo codes unavailable',
-      'Promo codes cannot be validated until checkout is connected to the store service.',
-    );
+    const code = couponCode.trim();
+    if (!code) {
+      setCouponError('Enter a promo code to apply it.');
+      return;
+    }
+
+    const categorySubtotals = new Map();
+    for (const item of items) {
+      const categoryId = item.category_id;
+      const itemSubtotal =
+        Number(item.price) * (Number(item.quantity) || 0);
+      if (
+        categoryId == null ||
+        String(categoryId).trim() === '' ||
+        !Number.isFinite(itemSubtotal) ||
+        itemSubtotal < 0
+      ) {
+        setCouponError(
+          'A product category is missing, so this coupon cannot be checked.',
+        );
+        return;
+      }
+
+      const key = String(categoryId);
+      categorySubtotals.set(
+        key,
+        (categorySubtotals.get(key) || 0) + itemSubtotal,
+      );
+    }
+
+    if (!categorySubtotals.size) {
+      setCouponError('Add a product to your cart before applying a coupon.');
+      return;
+    }
+
+    setIsCouponLoading(true);
+    setCouponError('');
+
+    try {
+      const results = await Promise.all(
+        Array.from(categorySubtotals, async ([categoryId, itemSubtotal]) => {
+          try {
+            const response = await api.post('/checkout/coupon', {
+              code,
+              category_id: categoryId,
+              item_sub_total: itemSubtotal.toFixed(2),
+            });
+            return response.data;
+          } catch (error) {
+            const responseMessage =
+              error.response?.data?.message ||
+              error.response?.data?.msg ||
+              error.message;
+            return {
+              status: 'error',
+              message:
+                typeof responseMessage === 'string'
+                  ? responseMessage
+                  : 'Unable to validate this promo code.',
+            };
+          }
+        }),
+      );
+      const successfulCoupons = results.filter(
+        result => result?.status === 'success' && result.data,
+      );
+
+      if (!successfulCoupons.length) {
+        throw new Error(
+          results.find(result => result?.message)?.message ||
+            'This promo code is not valid for the items in your cart.',
+        );
+      }
+
+      const totalDiscount = successfulCoupons.reduce(
+        (totalAmount, result) =>
+          totalAmount + Number(result.data.discount_amount),
+        0,
+      );
+      if (
+        !Number.isFinite(totalDiscount) ||
+        totalDiscount < 0 ||
+        totalDiscount > subtotal
+      ) {
+        throw new Error('The coupon response included an invalid discount.');
+      }
+
+      const appliedCode = successfulCoupons[0].data.code || code;
+      const coupon = {code: appliedCode, discountAmount: totalDiscount};
+      setAppliedCoupon(coupon);
+      setCouponCode(appliedCode);
+      setCouponSuccess(coupon);
+    } catch (error) {
+      const message =
+        typeof error.message === 'string'
+          ? error.message
+          : 'Unable to apply this promo code.';
+      setCouponError(message);
+      console.error('Failed to apply checkout coupon:', message);
+    } finally {
+      setIsCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    setCouponError('');
+    setCouponSuccess(null);
   };
 
   const chooseState = selectedState => {
@@ -737,26 +857,67 @@ export default function CheckoutScreen({navigation}) {
 
       <View style={[styles.sectionCard, styles.couponCard]}>
         <Text style={styles.couponTitle}>Apply promo code</Text>
-        <View style={styles.couponControls}>
-          <TextInput
-            value={couponCode}
-            onChangeText={setCouponCode}
-            style={styles.couponInput}
-            placeholder="Enter promo code"
-            placeholderTextColor="#8B8064"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            accessibilityLabel="Promo code"
-            returnKeyType="done"
-            onSubmitEditing={applyCoupon}
-          />
-          <TouchableOpacity
-            style={styles.couponApplyButton}
-            onPress={applyCoupon}
-            accessibilityRole="button">
-            <Text style={styles.couponApplyText}>Apply</Text>
-          </TouchableOpacity>
-        </View>
+        {appliedCoupon ? (
+          <View style={styles.appliedCouponRow}>
+            <View style={styles.appliedCouponInfo}>
+              <Icon
+                name="checkmark-circle"
+                size={21}
+                color={COLORS.green}
+              />
+              <View style={styles.appliedCouponTextWrap}>
+                <Text style={styles.appliedCouponCode}>
+                  {appliedCoupon.code}
+                </Text>
+                <Text style={styles.appliedCouponSaving}>
+                  Saved {formatCurrency(appliedCoupon.discountAmount)}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              onPress={removeCoupon}
+              accessibilityRole="button"
+              accessibilityLabel="Remove coupon">
+              <Text style={styles.removeCouponText}>Remove</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.couponControls}>
+            <TextInput
+              value={couponCode}
+              onChangeText={value => {
+                setCouponCode(value);
+                setCouponError('');
+              }}
+              style={styles.couponInput}
+              placeholder="Enter promo code"
+              placeholderTextColor="#8B8064"
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel="Promo code"
+              returnKeyType="done"
+              onSubmitEditing={applyCoupon}
+              editable={!isCouponLoading}
+            />
+            <TouchableOpacity
+              style={[
+                styles.couponApplyButton,
+                isCouponLoading && styles.couponApplyButtonDisabled,
+              ]}
+              onPress={applyCoupon}
+              disabled={isCouponLoading}
+              accessibilityRole="button">
+              {isCouponLoading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.couponApplyText}>Apply</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+        {couponError ? (
+          <Text style={styles.couponErrorText}>{couponError}</Text>
+        ) : null}
       </View>
 
       <View style={styles.sectionCard}>
@@ -799,6 +960,16 @@ export default function CheckoutScreen({navigation}) {
           <Text style={styles.summaryLabel}>Subtotal</Text>
           <Text style={styles.summaryValue}>{formatCurrency(subtotal)}</Text>
         </View>
+        {appliedCoupon ? (
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>
+              Discount ({appliedCoupon.code})
+            </Text>
+            <Text style={styles.discountValue}>
+              -{formatCurrency(appliedCoupon.discountAmount)}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Shipping</Text>
           <Text style={styles.summaryValue}>
@@ -988,6 +1159,29 @@ export default function CheckoutScreen({navigation}) {
                 ))}
               </ScrollView>
             )}
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={couponSuccess !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCouponSuccess(null)}>
+        <View style={styles.couponSuccessOverlay}>
+          <View style={styles.couponSuccessCard}>
+            <View style={styles.couponSuccessIcon}>
+              <Icon name="checkmark" size={30} color="#FFFFFF" />
+            </View>
+            <Text style={styles.couponSuccessTitle}>Promo code applied!</Text>
+            <Text style={styles.couponSuccessMessage}>
+              {couponSuccess?.code} has been added to your order.
+            </Text>
+            <View style={styles.couponSuccessSavings}>
+              <Text style={styles.couponSuccessSavingsLabel}>You saved</Text>
+              <Text style={styles.couponSuccessSavingsAmount}>
+                {formatCurrency(couponSuccess?.discountAmount || 0)}
+              </Text>
+            </View>
           </View>
         </View>
       </Modal>

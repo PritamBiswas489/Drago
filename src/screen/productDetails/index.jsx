@@ -213,6 +213,11 @@ export default function ProductDetailsScreen({route, navigation}) {
         : productName,
       price: validPrice,
       quantity: String(quantity),
+      category_id:
+        product.category_id ??
+        product.category?.id ??
+        product.categories?.[0]?.id ??
+        null,
       attributes: {
         attribute_items_id: selectedVariant
           ? String(selectedVariant.id)
