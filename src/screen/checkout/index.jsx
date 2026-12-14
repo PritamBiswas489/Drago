@@ -106,8 +106,10 @@ export default function CheckoutScreen({navigation}) {
   const [statesError, setStatesError] = useState('');
   const [statePicker, setStatePicker] = useState(null);
   const [serviceTaxRate, setServiceTaxRate] = useState(null);
+  const [serviceTaxId, setServiceTaxId] = useState(null);
   const [taxSettingsLoading, setTaxSettingsLoading] = useState(true);
   const [taxSettingsError, setTaxSettingsError] = useState('');
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [errors, setErrors] = useState({});
   const [billing, setBilling] = useState({
     name: '',
@@ -182,6 +184,7 @@ export default function CheckoutScreen({navigation}) {
         throw new Error('The checkout tax rate is invalid.');
       }
       setServiceTaxRate(rate);
+      setServiceTaxId(response.data.data.id ?? null);
     } catch (error) {
       const responseMessage =
         error.response?.data?.message ||
@@ -194,6 +197,7 @@ export default function CheckoutScreen({navigation}) {
       console.error('Failed to load checkout tax settings:', message);
       setTaxSettingsError(message);
       setServiceTaxRate(null);
+      setServiceTaxId(null);
     } finally {
       setTaxSettingsLoading(false);
     }
@@ -380,11 +384,121 @@ export default function CheckoutScreen({navigation}) {
     setStep(current => Math.min(current + 1, STEPS.length - 1));
   };
 
-  const submitOrder = () => {
-    Alert.alert(
-      'Checkout ready',
-      'Your details are complete. Order submission will be available once checkout is connected to the order service.',
-    );
+  const submitOrder = async () => {
+    if (isSubmittingOrder) {
+      return;
+    }
+    if (isCouponLoading) {
+      Alert.alert(
+        'Coupon check in progress',
+        'Wait for the promo code to finish validating before submitting your order.',
+      );
+      return;
+    }
+    if (!items.length) {
+      Alert.alert('Cart is empty', 'Add a product before placing your order.');
+      return;
+    }
+    if (!shippingMethod) {
+      Alert.alert('Shipping method required', 'Select UPS Ground to continue.');
+      return;
+    }
+    if (serviceTaxRate === null || tax === null || total === null) {
+      Alert.alert(
+        'Tax unavailable',
+        'The service tax could not be calculated. Please retry loading checkout settings.',
+      );
+      return;
+    }
+
+    const getStateCode = address =>
+      states.find(
+        state =>
+          state.name.trim().toLowerCase() ===
+          address.state.trim().toLowerCase(),
+      )?.iso2;
+    const billingStateCode = getStateCode(billing);
+    const shippingStateCode = getStateCode(shippingAddress);
+    if (!billingStateCode || !shippingStateCode) {
+      Alert.alert(
+        'Invalid address',
+        'Select a valid state for both addresses before placing your order.',
+      );
+      return;
+    }
+
+    const calculation = {
+      item_sub_total: subtotal.toFixed(2),
+      coupon_discount_amount: discountAmount.toFixed(2),
+      discounted_item_sub_total: discountedSubtotal.toFixed(2),
+      shipping_charge: shippingCost.toFixed(2),
+      services_tax_id: serviceTaxId,
+      services_tax_rate: serviceTaxRate,
+      services_tax_amount: tax.toFixed(2),
+      total_payable: total.toFixed(2),
+    };
+    const payload = {
+      billing: {...billing, state: billingStateCode},
+      shipping: {...shippingAddress, state: shippingStateCode},
+      same_as_billing: sameAsBilling,
+      contact: {...contact},
+      cart: {...cartItems},
+      shipping_method: {
+        id: shippingMethod.id,
+        name: shippingMethod.name,
+        service_type: shippingMethod.service_type,
+        charge: shippingCost.toFixed(2),
+      },
+      coupon: appliedCoupon
+        ? {
+            code: appliedCoupon.code,
+            category_ids: appliedCoupon.categories.map(
+              category => category.category_id,
+            ),
+            discount_percent: appliedCoupon.discountPercent,
+            discount_amount: discountAmount.toFixed(2),
+            category_breakdown: appliedCoupon.categories,
+          }
+        : null,
+      calculation,
+    };
+
+    console.log('Create order request payload:', payload);
+    setIsSubmittingOrder(true);
+    try {
+      const response = await api.post('/checkout/create-order', payload);
+      if (
+        response.data?.status === 'error' ||
+        response.data?.status === 0 ||
+        response.data?.status === false
+      ) {
+        throw new Error(
+          response.data?.message ||
+            response.data?.msg ||
+            'The order could not be created.',
+        );
+      }
+
+      Alert.alert(
+        'Order submitted',
+        response.data?.message ||
+          response.data?.msg ||
+          'Your order has been created successfully.',
+      );
+    } catch (error) {
+      const responseMessage =
+        error.response?.data?.message ||
+        error.response?.data?.msg ||
+        error.message;
+      const message =
+        typeof responseMessage === 'string'
+          ? responseMessage
+          : 'Unable to submit your order. Please try again.';
+      console.error('Failed to create checkout order:', message);
+      Alert.alert('Order failed', message);
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   const applyCoupon = async () => {
@@ -480,7 +594,26 @@ export default function CheckoutScreen({navigation}) {
       }
 
       const appliedCode = successfulCoupons[0].data.code || code;
-      const coupon = {code: appliedCode, discountAmount: totalDiscount};
+      const discountPercent = Number(
+        successfulCoupons[0].data.discount_percent,
+      );
+      const coupon = {
+        code: appliedCode,
+        discountAmount: totalDiscount,
+        discountPercent: Number.isFinite(discountPercent)
+          ? discountPercent
+          : null,
+        categories: successfulCoupons.map(result => ({
+          category_id: result.data.category_id,
+          item_sub_total: Number(result.data.item_sub_total).toFixed(2),
+          discount_amount: Number(result.data.discount_amount).toFixed(2),
+          discount_percent: Number.isFinite(
+            Number(result.data.discount_percent),
+          )
+            ? Number(result.data.discount_percent)
+            : null,
+        })),
+      };
       setAppliedCoupon(coupon);
       setCouponCode(appliedCode);
       setCouponSuccess(coupon);
@@ -1086,16 +1219,30 @@ export default function CheckoutScreen({navigation}) {
         <TouchableOpacity
           style={[
             styles.nextButton,
-            !items.length && styles.nextButtonDisabled,
+            (!items.length ||
+              isSubmittingOrder ||
+              (step === STEPS.length - 1 && isCouponLoading)) &&
+              styles.nextButtonDisabled,
           ]}
-          disabled={!items.length}
+          disabled={
+            !items.length ||
+            isSubmittingOrder ||
+            (step === STEPS.length - 1 && isCouponLoading)
+          }
           onPress={
             step === STEPS.length - 1 ? submitOrder : continueToNextStep
           }
           accessibilityRole="button">
-          <Text style={styles.nextButtonText}>
-            {step === STEPS.length - 1 ? 'Submit Order' : 'Continue'}
-          </Text>
+          {isSubmittingOrder ? (
+            <>
+              <ActivityIndicator size="small" color="#FFFFFF" />
+              <Text style={styles.nextButtonText}>Submitting…</Text>
+            </>
+          ) : (
+            <Text style={styles.nextButtonText}>
+              {step === STEPS.length - 1 ? 'Submit Order' : 'Continue'}
+            </Text>
+          )}
           {step < STEPS.length - 1 ? (
             <Icon name="arrow-forward" size={18} color="#FFFFFF" />
           ) : null}
