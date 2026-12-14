@@ -78,18 +78,19 @@ export default function ShopScreen({navigation, route}) {
   const [categoryProducts, setCategoryProducts] = useState([]);
   const {isWishlisted, toggleWishlist, wishlistItems} = useWishlist();
   const [isLoading, setIsLoading] = useState(
-    route?.params?.categoryId != null && route?.params?.typeId != null,
+    route?.params?.categoryId != null,
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasError, setHasError] = useState(false);
 
   const categoryId = route?.params?.categoryId;
   const typeId = route?.params?.typeId;
-  const isTypeFiltered = categoryId != null && typeId != null;
+  const isCategoryFiltered = categoryId != null;
+  const isTypeFiltered = isCategoryFiltered && typeId != null;
 
   const loadCategoryProducts = useCallback(
     async (refresh = false) => {
-      if (!isTypeFiltered) {
+      if (!isCategoryFiltered) {
         return;
       }
 
@@ -101,13 +102,11 @@ export default function ShopScreen({navigation, route}) {
       setHasError(false);
 
       try {
-        const response = await api.get('/products', {
-          params: {
-            page: 1,
-            category_id: categoryId,
-            type_id: typeId,
-          },
-        });
+        const params = {page: 1, category_id: categoryId};
+        if (typeId != null) {
+          params.type_id = typeId;
+        }
+        const response = await api.get('/products', {params});
         const products = response.data?.data?.data;
         if (
           response.data?.status !== 'success' ||
@@ -118,7 +117,7 @@ export default function ShopScreen({navigation, route}) {
 
         setCategoryProducts(products.map(mapApiProduct));
       } catch (error) {
-        console.error('Failed to load products for category type:', error);
+        console.error('Failed to load category products:', error);
         setHasError(true);
       } finally {
         if (refresh) {
@@ -128,25 +127,25 @@ export default function ShopScreen({navigation, route}) {
         }
       }
     },
-    [categoryId, isTypeFiltered, typeId],
+    [categoryId, isCategoryFiltered, typeId],
   );
 
   useEffect(() => {
-    if (isTypeFiltered) {
+    if (isCategoryFiltered) {
       loadCategoryProducts();
     }
-  }, [isTypeFiltered, loadCategoryProducts]);
+  }, [isCategoryFiltered, loadCategoryProducts]);
 
   const visibleProducts = useMemo(() => {
-    const products = isTypeFiltered ? categoryProducts : PRODUCTS;
-    const filtered = isTypeFiltered || activeFilter === 'All'
+    const products = isCategoryFiltered ? categoryProducts : PRODUCTS;
+    const filtered = isCategoryFiltered || activeFilter === 'All'
       ? [...products]
       : products.filter(product => product.category === activeFilter);
 
     return filtered.sort((a, b) =>
       sortAscending ? Number(a.price) - Number(b.price) : Number(b.price) - Number(a.price),
     );
-  }, [activeFilter, categoryProducts, isTypeFiltered, sortAscending]);
+  }, [activeFilter, categoryProducts, isCategoryFiltered, sortAscending]);
 
   const renderProduct = ({item}) => {
     const itemIsWishlisted = isWishlisted(item.id);
@@ -216,7 +215,7 @@ export default function ShopScreen({navigation, route}) {
             accessibilityLabel="Go back">
             <Icon name="chevron-back" size={30} color="#FFFFFF" />
           </TouchableOpacity>
-          {!isTypeFiltered ? (
+          {!isCategoryFiltered ? (
             <TouchableOpacity
               style={styles.headerAction}
               activeOpacity={0.65}
@@ -232,8 +231,10 @@ export default function ShopScreen({navigation, route}) {
         </View>
 
         <Text style={styles.headerTitle}>
-          {isTypeFiltered
-            ? route?.params?.typeName || route?.params?.categoryTitle || 'Shop'
+          {isCategoryFiltered
+            ? isTypeFiltered
+              ? route?.params?.typeName || route?.params?.categoryTitle || 'Shop'
+              : route?.params?.categoryTitle || 'Shop'
             : 'Custom Rods'}
         </Text>
 
@@ -250,7 +251,7 @@ export default function ShopScreen({navigation, route}) {
         </TouchableOpacity>
       </View>
 
-      {!isTypeFiltered && filtersVisible ? (
+      {!isCategoryFiltered && filtersVisible ? (
         <View style={styles.filters}>
           {FILTERS.map(filter => {
             const selected = activeFilter === filter;
@@ -270,7 +271,7 @@ export default function ShopScreen({navigation, route}) {
       ) : null}
 
       <FlatList
-        key={`${isTypeFiltered ? 'type' : 'shop'}-${filtersVisible}`}
+        key={`${isCategoryFiltered ? categoryId : 'shop'}-${typeId || 'all'}-${filtersVisible}`}
         data={isLoading ? [] : visibleProducts}
         numColumns={2}
         keyExtractor={item => item.id}
@@ -280,7 +281,7 @@ export default function ShopScreen({navigation, route}) {
         showsVerticalScrollIndicator={false}
         extraData={wishlistItems}
         onRefresh={
-          isTypeFiltered ? () => loadCategoryProducts(true) : undefined
+          isCategoryFiltered ? () => loadCategoryProducts(true) : undefined
         }
         refreshing={isRefreshing}
         ListHeaderComponent={

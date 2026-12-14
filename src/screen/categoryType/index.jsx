@@ -27,6 +27,8 @@ function SkeletonCard({opacity}) {
 export default function CategoryTypeScreen({navigation, route}) {
   const category = route?.params?.category;
   const slug = category?.slug;
+  const categoryId = category?.id;
+  const categoryTitle = category?.title;
   const [categoryTypes, setCategoryTypes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -61,6 +63,17 @@ export default function CategoryTypeScreen({navigation, route}) {
           throw new Error('Invalid category types response');
         }
 
+        if (!response.data.data.length) {
+          if (categoryId == null) {
+            throw new Error('Cannot open products without a category id.');
+          }
+          navigation.replace('Shop', {
+            categoryId,
+            categoryTitle,
+          });
+          return;
+        }
+
         setCategoryTypes(response.data.data);
       } catch (error) {
         console.error('Failed to load category types:', error);
@@ -73,7 +86,7 @@ export default function CategoryTypeScreen({navigation, route}) {
         }
       }
     },
-    [slug],
+    [categoryId, categoryTitle, navigation, slug],
   );
 
   useEffect(() => {
@@ -110,9 +123,9 @@ export default function CategoryTypeScreen({navigation, route}) {
       activeOpacity={0.8}
       onPress={() =>
         navigation.navigate('Shop', {
-          categoryId: category.id,
+          categoryId,
           typeId: item.id,
-          categoryTitle: category.title,
+          categoryTitle,
           typeName: item.typename,
         })
       }
