@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {COLORS} from '../../theme/colors';
+import {useAuth} from '../../context/AuthContext';
 import styles from './style';
 
 const rows = [
@@ -24,6 +25,26 @@ const rows = [
 ];
 
 export default function ProfileScreen({navigation}) {
+  const {isAuthenticated, logout, user} = useAuth();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigation.getParent()?.navigate('Login', {returnTo: 'Account'});
+    }
+  }, [isAuthenticated, navigation]);
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  const handleLogout = () => {
+    logout();
+    navigation.getParent()?.reset({
+      index: 0,
+      routes: [{name: 'Main', params: {screen: 'Home'}}],
+    });
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <StatusBar
@@ -62,8 +83,8 @@ export default function ProfileScreen({navigation}) {
                 style={styles.avatar}
                 resizeMode="cover"
               />
-              <Text style={styles.name}>John Anderson</Text>
-              <Text style={styles.email}>john.anderson@email.com</Text>
+              <Text style={styles.name}>{user?.name || 'My Account'}</Text>
+              <Text style={styles.email}>{user?.email || ''}</Text>
             </View>
           </ImageBackground>
 
@@ -87,7 +108,7 @@ export default function ProfileScreen({navigation}) {
 
             <TouchableOpacity
               style={[styles.row, styles.logoutRow]}
-              onPress={() => navigation.navigate('Login')}
+              onPress={handleLogout}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Log out">

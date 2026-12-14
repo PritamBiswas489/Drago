@@ -16,11 +16,14 @@ import CheckoutScreen from '../screen/checkout';
 import LoginScreen from '../screen/auth/login';
 import RegisterScreen from '../screen/auth/register';
 import {COLORS} from '../theme/colors';
+import {useAuth} from '../context/AuthContext';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function MainTabs() {
+  const {isAuthenticated} = useAuth();
+
   return (
     <Tab.Navigator
       screenOptions={({route}) => ({
@@ -49,10 +52,23 @@ function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Shop" component={ShopScreen} />
+      {/* <Tab.Screen name="Shop" component={ShopScreen} /> */}
       <Tab.Screen name="Categories" component={CategoriesScreen} />
       <Tab.Screen name="Wishlist" component={WishlistScreen} />
-      <Tab.Screen name="Account" component={ProfileScreen} />
+      <Tab.Screen
+        name="Account"
+        component={ProfileScreen}
+        listeners={({navigation}) => ({
+          tabPress: event => {
+            if (!isAuthenticated) {
+              event.preventDefault();
+              navigation
+                .getParent()
+                ?.navigate('Login', {returnTo: 'Account'});
+            }
+          },
+        })}
+      />
     </Tab.Navigator>
   );
 }
