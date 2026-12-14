@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SvgXml } from 'react-native-svg';
+import {useCart} from '../../context/CartContext';
 import { HOME_CATEGORY_SVGS } from './categorySvgs';
 import styles from './style';
 
@@ -33,6 +34,11 @@ const drawerLinks = [
 export default function HomeScreen({ navigation }) {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const drawerWidth = Dimensions.get('window').width * 0.82;
+  const {cartItems} = useCart();
+  const cartCount = Object.values(cartItems).reduce(
+    (total, item) => total + (Number(item.quantity) || 0),
+    0,
+  );
 
   const openDrawer = () => setDrawerVisible(true);
   const closeDrawer = () => setDrawerVisible(false);
@@ -84,9 +90,11 @@ export default function HomeScreen({ navigation }) {
           accessibilityLabel="Open cart"
         >
           <Icon name="cart-outline" size={34} color="#FFFFFF" />
-          <View style={styles.cartBadge}>
-            <Text style={styles.cartBadgeText}>2</Text>
-          </View>
+          {cartCount ? (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cartCount}</Text>
+            </View>
+          ) : null}
         </TouchableOpacity>
       </View>
 
@@ -205,9 +213,13 @@ export default function HomeScreen({ navigation }) {
                     <Icon name="cart-outline" size={21} color="#526777" />
                   </View>
                   <Text style={styles.drawerItemText}>Shopping Cart</Text>
-                  <View style={styles.drawerCartCount}>
-                    <Text style={styles.drawerCartCountText}>2</Text>
-                  </View>
+                  {cartCount ? (
+                    <View style={styles.drawerCartCount}>
+                      <Text style={styles.drawerCartCountText}>
+                        {cartCount}
+                      </Text>
+                    </View>
+                  ) : null}
                 </TouchableOpacity>
 
                 <View style={styles.drawerFooter}>

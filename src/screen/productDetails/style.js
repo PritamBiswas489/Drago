@@ -35,6 +35,35 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 28,
   },
+  loadingState: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  errorState: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  statusText: {
+    color: COLORS.ink,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 10,
+    backgroundColor: COLORS.navy,
+    borderRadius: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   gallery: {
     paddingTop: 12,
     paddingHorizontal: 15,
@@ -52,12 +81,15 @@ const styles = StyleSheet.create({
   },
   thumbnailRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     marginTop: 18,
     paddingHorizontal: 5,
+    gap: 10,
+  },
+  thumbnailScroll: {
+    marginTop: 18,
   },
   thumbnailFrame: {
-    width: '23.2%',
+    width: 82,
     height: 86,
     borderRadius: 15,
     overflow: 'hidden',
@@ -146,6 +178,39 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   lengthTextSelected: {
+    color: '#FFFFFF',
+  },
+  variantList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  variantOption: {
+    width: '47%',
+    minHeight: 68,
+    borderWidth: 1.5,
+    borderColor: '#D7DCE1',
+    borderRadius: 14,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  variantOptionSelected: {
+    backgroundColor: NAVY,
+    borderColor: NAVY,
+  },
+  variantName: {
+    color: '#071B29',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  variantPrice: {
+    color: '#071B29',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  variantTextSelected: {
     color: '#FFFFFF',
   },
   quantityRow: {

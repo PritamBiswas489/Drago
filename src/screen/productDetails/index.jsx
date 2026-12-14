@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   Image,
@@ -7,36 +8,226 @@ import {
   TouchableOpacity,
   StatusBar,
   Share,
+  Alert,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { PRODUCTS } from '../../data/products';
+import {PRODUCTS} from '../../data/products';
+import api from '../../config/frontApi.config';
+import {COLORS} from '../../theme/colors';
+import {useCart} from '../../context/CartContext';
 import styles from './style';
 
-const PRODUCT_IMAGES = [
-  require('../../assets/images/product-details/1.webp'),
-  require('../../assets/images/product-details/2.webp'),
-  require('../../assets/images/product-details/3.webp'),
-  require('../../assets/images/product-details/4.webp'),
-];
+// const PRODUCT_IMAGES = [
+//   require('../../assets/images/product-details/1.webp'),
+//   require('../../assets/images/product-details/2.webp'),
+//   require('../../assets/images/product-details/3.webp'),
+//   require('../../assets/images/product-details/4.webp'),
+// ];
 
 const ROD_LENGTHS = ['6’0”', '6’6”', '7’0”', '7’6”'];
 
-export default function ProductDetailsScreen({ route, navigation }) {
-  const product = route.params?.product || PRODUCTS[2];
+function getVariantPrice(variant) {
+  const value =
+    variant?.sale_price != null && variant.sale_price !== ''
+      ? variant.sale_price
+      : variant?.price;
+  const price = Number(value);
+  return value != null && value !== '' && Number.isFinite(price)
+    ? price
+    : null;
+}
+
+function formatDescription(description) {
+  return String(description || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|ul|h[1-6])>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .trim();
+}
+
+export default function ProductDetailsScreen({route, navigation}) {
+  const initialProduct = route.params?.product || PRODUCTS[2];
+  const slug = initialProduct.product_slug;
+  const {addCartItem} = useCart();
+  const [loadedProduct, setLoadedProduct] = useState(null);
+  const [isLoading, setIsLoading] = useState(Boolean(slug));
+  const [hasError, setHasError] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [selectedLength, setSelectedLength] = useState('6’6”');
   const [selectedImage, setSelectedImage] = useState(0);
   const [isFavorite, setIsFavorite] = useState(true);
+  const [hasSelectedVariantOption, setHasSelectedVariantOption] =
+    useState(false);
+  const [selectedVariantId, setSelectedVariantId] = useState('');
+  const product = loadedProduct || initialProduct;
+  const variants = useMemo(
+    () =>
+      Array.isArray(product.product_attribute_item)
+        ? product.product_attribute_item
+        : [],
+    [product.product_attribute_item],
+  );
+  const selectedVariant = variants.find(
+    item => String(item.id) === selectedVariantId,
+  );
+  const variantPrices = variants
+    .map(getVariantPrice)
+    .filter(price => price != null);
+  const lowestVariantPrice = variantPrices.length
+    ? Math.min(...variantPrices)
+    : null;
+  const highestVariantPrice = variantPrices.length
+    ? Math.max(...variantPrices)
+    : null;
+  const productPriceValue = [
+    product.product_offerprice,
+    product.product_price,
+    product.price,
+  ].find(value => value != null && value !== '');
+  const selectedPrice = selectedVariant
+    ? getVariantPrice(selectedVariant)
+    : variants.length
+      ? null
+      : productPriceValue == null
+        ? null
+        : Number(productPriceValue);
+  const validPrice =
+    selectedPrice != null && Number.isFinite(selectedPrice)
+      ? selectedPrice
+      : null;
+  const productName = product.product_title || product.name;
+  const description = formatDescription(
+    selectedVariant?.product_overview ||
+      product.product_desc ||
+      product.description,
+  );
+
+  const galleryImages = useMemo(() => {
+    if (hasSelectedVariantOption) {
+      const selectedVariantImages = (
+        selectedVariant?.product_attribute_item_image || []
+      )
+        .map(image => image.image_name_full)
+        .filter(Boolean);
+      return [...new Set(selectedVariantImages)].map(uri => ({uri}));
+    }
+
+    const allVariantImages = variants.flatMap(
+      variant =>
+        variant.product_attribute_item_image?.map(
+          image => image.image_name_full,
+        ) || [],
+    );
+    const remoteImages = [
+      product.main_image_name_full,
+      ...allVariantImages,
+      ...(Array.isArray(product.product_image)
+        ? product.product_image.map(image => image.product_img_full)
+        : []),
+    ].filter(Boolean);
+
+    return remoteImages.length
+      ? [...new Set(remoteImages)].map(uri => ({uri}))
+      : product.image
+        ? [product.image]
+        : [];
+  }, [hasSelectedVariantOption, product, selectedVariant, variants]);
+
+  const loadProduct = useCallback(async () => {
+    if (!slug) {
+      return;
+    }
+
+    setIsLoading(true);
+    setHasError(false);
+    try {
+      const response = await api.get(
+        `/products/${encodeURIComponent(slug)}`,
+      );
+      const productData = response.data?.data;
+      if (
+        response.data?.status !== 'success' ||
+        !productData ||
+        typeof productData !== 'object'
+      ) {
+        throw new Error('Invalid product details response');
+      }
+
+      setLoadedProduct(productData);
+      setSelectedVariantId('');
+      setHasSelectedVariantOption(false);
+      setSelectedImage(0);
+    } catch (error) {
+      console.error('Failed to load product details:', error);
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    loadProduct();
+  }, [loadProduct]);
 
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `${product.name} - $${Number(product.price).toFixed(2)}`,
+        message: `${productName}${
+          validPrice == null ? '' : ` - $${validPrice.toFixed(2)}`
+        }`,
       });
     } catch (error) {
       // Keep the product screen usable if the native share sheet is unavailable.
     }
+  };
+
+  const handleAddToCart = () => {
+    if (variants.length && !selectedVariant) {
+      Alert.alert(
+        'Select an option',
+        'Please select any option before adding to cart.',
+      );
+      return;
+    }
+
+    if (validPrice == null) {
+      Alert.alert('Price unavailable', 'This product cannot be added to cart.');
+      return;
+    }
+
+    const variantImage =
+      selectedVariant?.product_attribute_item_image?.[0];
+    const itemId = selectedVariant
+      ? `${product.id}_${selectedVariant.id}`
+      : `${product.id}_${selectedLength}`;
+
+    addCartItem({
+      id: itemId,
+      name: selectedVariant
+        ? `${productName} ${selectedVariant.name}`.trim()
+        : productName,
+      price: validPrice,
+      quantity: String(quantity),
+      attributes: {
+        attribute_items_id: selectedVariant
+          ? String(selectedVariant.id)
+          : String(selectedLength),
+        product_image:
+          variantImage?.image_name_full ||
+          variantImage?.image_name ||
+          product.main_image_name_full ||
+          product.main_image_name ||
+          '',
+        is_variation: String(product.is_variation || '0'),
+        size_attribute_name: selectedVariant?.name_attribute ?? null,
+      },
+      conditions: [],
+    });
+
+    navigation.navigate('Cart');
   };
 
   return (
@@ -88,6 +279,26 @@ export default function ProductDetailsScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
+        {isLoading ? (
+          <View style={styles.loadingState}>
+            <ActivityIndicator size="small" color={COLORS.navy} />
+            <Text style={styles.statusText}>Loading product details...</Text>
+          </View>
+        ) : null}
+        {hasError ? (
+          <View style={styles.errorState}>
+            <Text style={styles.statusText}>
+              Unable to load the latest product details.
+            </Text>
+            <TouchableOpacity
+              onPress={loadProduct}
+              style={styles.retryButton}
+              accessibilityRole="button">
+              <Text style={styles.retryText}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
@@ -95,77 +306,130 @@ export default function ProductDetailsScreen({ route, navigation }) {
         >
           <View style={styles.gallery}>
             <View style={styles.mainImageFrame}>
-              <Image
-                source={PRODUCT_IMAGES[selectedImage]}
-                style={styles.mainImage}
-                resizeMode="contain"
-              />
+              {galleryImages.length ? (
+                <Image
+                  source={galleryImages[selectedImage] || galleryImages[0]}
+                  style={styles.mainImage}
+                  resizeMode="contain"
+                />
+              ) : null}
             </View>
 
-            <View style={styles.thumbnailRow}>
-              {PRODUCT_IMAGES.map((source, index) => (
-                <TouchableOpacity
-                  key={`product-image-${index}`}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedImage(index)}
-                  style={[
-                    styles.thumbnailFrame,
-                    selectedImage === index && styles.thumbnailSelected,
-                  ]}
-                >
-                  <Image
-                    source={source}
-                    style={styles.thumbnail}
-                    resizeMode="cover"
-                  />
-                </TouchableOpacity>
-              ))}
-            </View>
+            {galleryImages.length > 1 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.thumbnailScroll}>
+                <View style={styles.thumbnailRow}>
+                  {galleryImages.map((source, index) => (
+                    <TouchableOpacity
+                      key={`product-image-${index}`}
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedImage(index)}
+                      style={[
+                        styles.thumbnailFrame,
+                        selectedImage === index && styles.thumbnailSelected,
+                      ]}>
+                      <Image
+                        source={source}
+                        style={styles.thumbnail}
+                        resizeMode="cover"
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+            ) : null}
           </View>
 
           <View style={styles.body}>
-            <Text style={styles.name}>{product.name}</Text>
+            <Text style={styles.name}>{productName}</Text>
             <Text style={styles.price}>
-              ${Number(product.price).toFixed(2)}
+              {variants.length && !selectedVariant
+                ? lowestVariantPrice == null
+                  ? 'Price unavailable'
+                  : lowestVariantPrice === highestVariantPrice
+                    ? `$${lowestVariantPrice.toFixed(2)}`
+                    : `$${lowestVariantPrice.toFixed(2)} - $${highestVariantPrice.toFixed(2)}`
+                : validPrice == null
+                  ? 'Price unavailable'
+                  : `$${validPrice.toFixed(2)}`}
             </Text>
 
-            <View style={styles.ratingRow}>
-              <Text style={styles.rating}>★ ★ ★ ★ </Text>
-              <Text style={styles.ratingMuted}>★</Text>
-              <Text style={styles.review}> (42 Reviews)</Text>
-            </View>
-
-            <Text style={styles.description}>
-              {product.description ||
-                'High-performance fishing rod designed for superior strength, sensitivity and control.'}
-            </Text>
-
-            <Text style={styles.sectionLabel}>Rod Length</Text>
-            <View style={styles.lengthRow}>
-              {ROD_LENGTHS.map(length => {
-                const selected = selectedLength === length;
-                return (
-                  <TouchableOpacity
-                    key={length}
-                    activeOpacity={0.8}
-                    onPress={() => setSelectedLength(length)}
-                    style={[
-                      styles.lengthOption,
-                      selected && styles.lengthOptionSelected,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.lengthText,
-                        selected && styles.lengthTextSelected,
-                      ]}
-                    >
-                      {length}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            {variants.length ? (
+              <>
+                <Text style={styles.sectionLabel}>Select Option</Text>
+                <View style={styles.variantList}>
+                  {variants.map(variant => {
+                    const selected =
+                      String(variant.id) === String(selectedVariant?.id);
+                    const price = getVariantPrice(variant);
+                    return (
+                      <TouchableOpacity
+                        key={String(variant.id)}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          setSelectedVariantId(String(variant.id));
+                          setHasSelectedVariantOption(true);
+                          setSelectedImage(0);
+                        }}
+                        style={[
+                          styles.variantOption,
+                          selected && styles.variantOptionSelected,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${variant.name}, ${
+                          price == null ? 'price unavailable' : `$${price.toFixed(2)}`
+                        }`}>
+                        <Text
+                          style={[
+                            styles.variantName,
+                            selected && styles.variantTextSelected,
+                          ]}>
+                          {variant.name}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.variantPrice,
+                            selected && styles.variantTextSelected,
+                          ]}>
+                          {price == null
+                            ? 'Price unavailable'
+                            : `$${price.toFixed(2)}`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            ) : !product.product_slug ? (
+              <>
+                <Text style={styles.sectionLabel}>Rod Length</Text>
+                <View style={styles.lengthRow}>
+                  {ROD_LENGTHS.map(length => {
+                    const selected = selectedLength === length;
+                    return (
+                      <TouchableOpacity
+                        key={length}
+                        activeOpacity={0.8}
+                        onPress={() => setSelectedLength(length)}
+                        style={[
+                          styles.lengthOption,
+                          selected && styles.lengthOptionSelected,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.lengthText,
+                            selected && styles.lengthTextSelected,
+                          ]}>
+                          {length}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
 
             <View style={styles.quantityRow}>
               <Text style={styles.quantityLabel}>Qty</Text>
@@ -197,17 +461,17 @@ export default function ProductDetailsScreen({ route, navigation }) {
             <TouchableOpacity
               style={styles.addToCartButton}
               activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('Cart', {
-                  product,
-                  qty: quantity,
-                  length: selectedLength,
-                })
-              }
+              onPress={handleAddToCart}
             >
               <Icon name="cart-outline" size={34} color="#FFFFFF" />
               <Text style={styles.addToCartText}>Add to Cart</Text>
             </TouchableOpacity>
+
+            <Text style={styles.sectionLabel}>Product Overview</Text>
+            <Text style={styles.description}>
+              {description ||
+                'High-performance fishing rod designed for superior strength, sensitivity and control.'}
+            </Text>
           </View>
         </ScrollView>
       </View>
