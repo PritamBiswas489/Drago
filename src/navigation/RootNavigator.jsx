@@ -1,6 +1,7 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 
 import SplashScreen from '../screen/splash';
@@ -24,22 +25,30 @@ const Tab = createBottomTabNavigator();
 
 function MainTabs() {
   const {isAuthenticated} = useAuth();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
       screenOptions={({route}) => ({
         headerShown: false,
+        tabBarShowLabel: true,
         tabBarActiveTintColor: COLORS.blue,
         tabBarInactiveTintColor: COLORS.ink,
         tabBarStyle: {
-          height: 96,
+          height: 76 + insets.bottom,
           paddingTop: 8,
-          paddingBottom: 22,
+          paddingBottom: Math.max(insets.bottom, 8),
           borderTopWidth: 0,
           backgroundColor: '#FFFFFF',
           elevation: 0,
         },
-        tabBarLabelStyle: {fontSize: 12, fontWeight: '600', marginTop: 4},
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+          includeFontPadding: false,
+          marginTop: 4,
+          textAlign: 'center',
+        },
         tabBarIcon: ({color, size, focused}) => {
           const icons = {
             Home: focused ? 'home' : 'home-outline',
