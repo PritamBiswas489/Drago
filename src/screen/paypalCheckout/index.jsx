@@ -28,7 +28,7 @@ export default function PaypalCheckoutScreen({navigation, route}) {
   };
 
   return (
-    <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.page} edges={['left', 'right', 'bottom']}>
       <StatusBar backgroundColor={COLORS.navyDeep} barStyle="light-content" />
       <AppHeader
         title="PayPal Checkout"
