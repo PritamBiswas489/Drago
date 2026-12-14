@@ -53,7 +53,7 @@ function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Shop" component={ShopScreen} />
+      {/* <Tab.Screen name="Shop" component={ShopScreen} /> */}
       <Tab.Screen name="Categories" component={CategoriesScreen} />
       <Tab.Screen name="Wishlist" component={WishlistScreen} />
       <Tab.Screen
@@ -86,6 +86,7 @@ export default function RootNavigator() {
       <Stack.Screen name="Register" component={RegisterScreen} />
       <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} />
       <Stack.Screen name="CategoryType" component={CategoryTypeScreen} />
+      <Stack.Screen name="Shop" component={ShopScreen} />
       <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="Checkout" component={CheckoutScreen} />
       <Stack.Screen

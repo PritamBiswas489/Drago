@@ -13,6 +13,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 18,
   },
+  headerActions: {
+    width: 100,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   headerAction: {
     width: 50,
     height: 50,

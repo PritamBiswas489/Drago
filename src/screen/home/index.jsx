@@ -125,7 +125,7 @@ export default function HomeScreen({ navigation }) {
 
         <TouchableOpacity
           activeOpacity={0.85}
-          onPress={() => navigation.navigate('Shop')}
+          onPress={() => navigation.navigate('Categories')}
           style={styles.shopButton}
         >
           <Text style={styles.shopButtonText}>Shop Now →</Text>

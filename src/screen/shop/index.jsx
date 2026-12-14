@@ -206,18 +206,30 @@ export default function ShopScreen({navigation, route}) {
             paddingTop: StatusBar.currentHeight || 0,
           },
         ]}>
-        <TouchableOpacity
-          style={styles.headerAction}
-          activeOpacity={0.65}
-          hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
-          onPress={() => setFiltersVisible(value => !value)}
-          accessibilityRole="button"
-          accessibilityLabel="Show or hide product filters"
-          disabled={isTypeFiltered}>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.headerAction}
+            activeOpacity={0.65}
+            hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back">
+            <Icon name="chevron-back" size={30} color="#FFFFFF" />
+          </TouchableOpacity>
           {!isTypeFiltered ? (
+            <TouchableOpacity
+              style={styles.headerAction}
+              activeOpacity={0.65}
+              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+              onPress={() => setFiltersVisible(value => !value)}
+              accessibilityRole="button"
+              accessibilityLabel="Show or hide product filters">
             <Icon name="options" size={30} color="#FFFFFF" />
-          ) : null}
-        </TouchableOpacity>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerAction} />
+          )}
+        </View>
 
         <Text style={styles.headerTitle}>
           {isTypeFiltered

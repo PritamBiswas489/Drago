@@ -109,14 +109,11 @@ export default function CategoryTypeScreen({navigation, route}) {
       style={styles.card}
       activeOpacity={0.8}
       onPress={() =>
-        navigation.navigate('Main', {
-          screen: 'Shop',
-          params: {
-            categoryId: category.id,
-            typeId: item.id,
-            categoryTitle: category.title,
-            typeName: item.typename,
-          },
+        navigation.navigate('Shop', {
+          categoryId: category.id,
+          typeId: item.id,
+          categoryTitle: category.title,
+          typeName: item.typename,
         })
       }
       accessibilityRole="button"
