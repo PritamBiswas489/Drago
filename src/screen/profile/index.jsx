@@ -1,5 +1,6 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
+  Alert,
   View,
   Text,
   Image,
@@ -26,6 +27,7 @@ const rows = [
 
 export default function ProfileScreen({navigation}) {
   const {isAuthenticated, logout, user} = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -37,12 +39,27 @@ export default function ProfileScreen({navigation}) {
     return null;
   }
 
-  const handleLogout = () => {
-    logout();
-    navigation.getParent()?.reset({
-      index: 0,
-      routes: [{name: 'Main', params: {screen: 'Home'}}],
-    });
+  const handleLogout = async () => {
+    if (isLoggingOut) {
+      return;
+    }
+
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      navigation.getParent()?.reset({
+        index: 0,
+        routes: [{name: 'Main', params: {screen: 'Home'}}],
+      });
+    } catch (error) {
+      console.error('Logout failed:', error);
+      Alert.alert(
+        'Logout failed',
+        error.response?.data?.message || error.message || 'Please try again.',
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -109,11 +126,14 @@ export default function ProfileScreen({navigation}) {
             <TouchableOpacity
               style={[styles.row, styles.logoutRow]}
               onPress={handleLogout}
+              disabled={isLoggingOut}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Log out">
               <Icon name="log-out-outline" size={34} color="#EF2028" />
-              <Text style={[styles.label, styles.logoutLabel]}>Log Out</Text>
+              <Text style={[styles.label, styles.logoutLabel]}>
+                {isLoggingOut ? 'Logging Out...' : 'Log Out'}
+              </Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
