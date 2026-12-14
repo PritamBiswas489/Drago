@@ -16,6 +16,7 @@ import {PRODUCTS} from '../../data/products';
 import api from '../../config/frontApi.config';
 import {COLORS} from '../../theme/colors';
 import {useCart} from '../../context/CartContext';
+import {useWishlist} from '../../context/WishlistContext';
 import styles from './style';
 
 // const PRODUCT_IMAGES = [
@@ -52,13 +53,13 @@ export default function ProductDetailsScreen({route, navigation}) {
   const initialProduct = route.params?.product || PRODUCTS[2];
   const slug = initialProduct.product_slug;
   const {addCartItem} = useCart();
+  const {isWishlisted, toggleWishlist} = useWishlist();
   const [loadedProduct, setLoadedProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(Boolean(slug));
   const [hasError, setHasError] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [selectedLength, setSelectedLength] = useState('6’6”');
   const [selectedImage, setSelectedImage] = useState(0);
-  const [isFavorite, setIsFavorite] = useState(true);
   const [hasSelectedVariantOption, setHasSelectedVariantOption] =
     useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState('');
@@ -99,6 +100,7 @@ export default function ProductDetailsScreen({route, navigation}) {
       ? selectedPrice
       : null;
   const productName = product.product_title || product.name;
+  const isFavorite = isWishlisted(product.id);
   const description = formatDescription(
     selectedVariant?.product_overview ||
       product.product_desc ||
@@ -265,7 +267,7 @@ export default function ProductDetailsScreen({route, navigation}) {
           <TouchableOpacity
             style={styles.headerButton}
             activeOpacity={0.75}
-            onPress={() => setIsFavorite(value => !value)}
+            onPress={() => toggleWishlist(product)}
             accessibilityRole="button"
             accessibilityLabel={
               isFavorite ? 'Remove from wishlist' : 'Add to wishlist'

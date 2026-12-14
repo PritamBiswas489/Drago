@@ -1,3 +1,140 @@
-import React from 'react'; import {View,Text,FlatList,Image} from 'react-native'; import AppHeader from '../../commonComponents/AppHeader'; import {PRODUCTS} from '../../data/products'; import {COLORS} from '../../theme/colors';
+import React from 'react';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import AppHeader from '../../commonComponents/AppHeader';
+import {useWishlist} from '../../context/WishlistContext';
 import styles from './style';
-export default function WishlistScreen(){return <View style={styles.page}><AppHeader title="Wishlist"/><FlatList data={PRODUCTS} keyExtractor={x=>x.id} renderItem={({item})=><View style={styles.row}><Image source={item.image} style={styles.image}/><View style={styles.flexOne}><Text style={styles.name}>{item.name}</Text><Text style={styles.price}>${item.price.toFixed(2)}</Text></View><Text style={styles.heart}>♥</Text></View>}/></View>};
+
+function getPriceLabel(product) {
+  if (product.priceLabel) {
+    return product.priceLabel;
+  }
+
+  const variants = Array.isArray(product.product_attribute_item)
+    ? product.product_attribute_item
+    : [];
+  const prices = variants
+    .map(variant => {
+      const value =
+        variant.sale_price != null && variant.sale_price !== ''
+          ? variant.sale_price
+          : variant.price;
+      const price = Number(value);
+      return value != null && value !== '' && Number.isFinite(price)
+        ? price
+        : null;
+    })
+    .filter(price => price != null);
+
+  if (prices.length) {
+    const lowest = Math.min(...prices);
+    const highest = Math.max(...prices);
+    return lowest === highest
+      ? `$${lowest.toFixed(2)}`
+      : `$${lowest.toFixed(2)} - $${highest.toFixed(2)}`;
+  }
+
+  const value = [
+    product.price,
+    product.product_offerprice,
+    product.product_price,
+  ].find(price => price != null && price !== '');
+  const price = Number(value);
+  return value != null && Number.isFinite(price)
+    ? `$${price.toFixed(2)}`
+    : 'Price unavailable';
+}
+
+function getProductImage(product) {
+  if (product.image) {
+    return product.image;
+  }
+
+  const imageUri =
+    product.main_image_name_full ||
+    product.product_image?.[0]?.product_img_full ||
+    product.product_attribute_item?.[0]?.product_attribute_item_image?.[0]
+      ?.image_name_full;
+  return imageUri ? {uri: imageUri} : null;
+}
+
+export default function WishlistScreen({navigation}) {
+  const {toggleWishlist, wishlistItems} = useWishlist();
+  const products = Object.values(wishlistItems);
+
+  const renderProduct = ({item}) => {
+    const name = item.name || item.product_title || 'Product';
+    const image = getProductImage(item);
+
+    return (
+      <Pressable
+        style={styles.row}
+        onPress={() =>
+          navigation.navigate('ProductDetails', {product: item})
+        }
+        accessibilityRole="button"
+        accessibilityLabel={`View ${name} details`}>
+        {image ? (
+          <Image
+            source={image}
+            style={styles.image}
+            resizeMode="cover"
+            accessibilityLabel={name}
+          />
+        ) : (
+          <View style={styles.imagePlaceholder}>
+            <Icon name="image-outline" size={30} color="#75808D" />
+          </View>
+        )}
+        <View style={styles.productInfo}>
+          <Text style={styles.name} numberOfLines={2}>
+            {name}
+          </Text>
+          <Text style={styles.price}>{getPriceLabel(item)}</Text>
+        </View>
+        <TouchableOpacity
+          onPress={event => {
+            event.stopPropagation();
+            toggleWishlist(item);
+          }}
+          style={styles.heartButton}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${name} from wishlist`}>
+          <Icon name="heart" size={27} color="#E53950" />
+        </TouchableOpacity>
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={styles.page}>
+      <AppHeader title="Wishlist" />
+      <FlatList
+        data={products}
+        keyExtractor={item => String(item.id)}
+        renderItem={renderProduct}
+        contentContainerStyle={[
+          styles.list,
+          products.length === 0 && styles.emptyList,
+        ]}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Icon name="heart-outline" size={52} color="#9AA8B3" />
+            <Text style={styles.emptyTitle}>Your wishlist is empty</Text>
+            <Text style={styles.emptyText}>
+              Tap a product heart to save it here.
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}

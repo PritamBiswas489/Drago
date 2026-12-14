@@ -5,16 +5,19 @@ import {StatusBar} from 'react-native';
 import RootNavigator from './src/navigation/RootNavigator';
 import {COLORS} from './src/theme/colors';
 import {CartProvider} from './src/context/CartContext';
+import {WishlistProvider} from './src/context/WishlistContext';
 
 export default function App() {
   return (
-    <CartProvider>
-      <SafeAreaProvider>
-        <StatusBar backgroundColor={COLORS.navy} barStyle="light-content" />
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
-      </SafeAreaProvider>
-    </CartProvider>
+    <WishlistProvider>
+      <CartProvider>
+        <SafeAreaProvider>
+          <StatusBar backgroundColor={COLORS.navy} barStyle="light-content" />
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </SafeAreaProvider>
+      </CartProvider>
+    </WishlistProvider>
   );
 }

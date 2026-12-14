@@ -13,6 +13,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import {PRODUCTS} from '../../data/products';
 import api from '../../config/frontApi.config';
 import {COLORS} from '../../theme/colors';
+import {useWishlist} from '../../context/WishlistContext';
 import styles from './style';
 
 const FILTERS = ['All', 'Spinning', 'Casting', 'Offshore'];
@@ -74,8 +75,8 @@ export default function ShopScreen({navigation, route}) {
   const [activeFilter, setActiveFilter] = useState('All');
   const [filtersVisible, setFiltersVisible] = useState(true);
   const [sortAscending, setSortAscending] = useState(true);
-  const [wishlistIds, setWishlistIds] = useState([]);
   const [categoryProducts, setCategoryProducts] = useState([]);
+  const {isWishlisted, toggleWishlist, wishlistItems} = useWishlist();
   const [isLoading, setIsLoading] = useState(
     route?.params?.categoryId != null && route?.params?.typeId != null,
   );
@@ -147,16 +148,8 @@ export default function ShopScreen({navigation, route}) {
     );
   }, [activeFilter, categoryProducts, isTypeFiltered, sortAscending]);
 
-  const toggleWishlist = productId => {
-    setWishlistIds(current =>
-      current.includes(productId)
-        ? current.filter(id => id !== productId)
-        : [...current, productId],
-    );
-  };
-
   const renderProduct = ({item}) => {
-    const isWishlisted = wishlistIds.includes(item.id);
+    const itemIsWishlisted = isWishlisted(item.id);
 
     return (
       <Pressable
@@ -170,14 +163,19 @@ export default function ShopScreen({navigation, route}) {
           )}
           <TouchableOpacity
             activeOpacity={0.75}
-            onPress={() => toggleWishlist(item.id)}
+            onPress={event => {
+              event.stopPropagation();
+              toggleWishlist(item);
+            }}
             style={styles.heart}
             accessibilityRole="button"
-            accessibilityLabel={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}>
+            accessibilityLabel={
+              itemIsWishlisted ? 'Remove from wishlist' : 'Add to wishlist'
+            }>
             <Icon
-              name={isWishlisted ? 'heart' : 'heart-outline'}
+              name={itemIsWishlisted ? 'heart' : 'heart-outline'}
               size={27}
-              color={isWishlisted ? '#E53950' : '#111820'}
+              color={itemIsWishlisted ? '#E53950' : '#111820'}
             />
           </TouchableOpacity>
         </View>
@@ -268,7 +266,7 @@ export default function ShopScreen({navigation, route}) {
         contentContainerStyle={styles.list}
         columnWrapperStyle={styles.columnWrapper}
         showsVerticalScrollIndicator={false}
-        extraData={wishlistIds}
+        extraData={wishlistItems}
         onRefresh={
           isTypeFiltered ? () => loadCategoryProducts(true) : undefined
         }
