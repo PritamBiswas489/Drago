@@ -25,8 +25,8 @@ const STEPS = ['Customer Info', 'Shipping Method', 'Checkout'];
 const SHIPPING_METHOD = {
   id: 'ups-ground',
   name: 'UPS Ground',
-  price: 17.71,
-  estimate: '3–5 business days',
+  price: 0,
+  estimate: '',
 };
 
 function FormField({
@@ -94,11 +94,16 @@ export default function CheckoutScreen({navigation}) {
   const [step, setStep] = useState(0);
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const [shippingMethod, setShippingMethod] = useState(null);
+  const [isShippingLoading, setIsShippingLoading] = useState(false);
+  const [shippingError, setShippingError] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [states, setStates] = useState([]);
   const [statesLoading, setStatesLoading] = useState(true);
   const [statesError, setStatesError] = useState('');
   const [statePicker, setStatePicker] = useState(null);
+  const [serviceTaxRate, setServiceTaxRate] = useState(null);
+  const [taxSettingsLoading, setTaxSettingsLoading] = useState(true);
+  const [taxSettingsError, setTaxSettingsError] = useState('');
   const [errors, setErrors] = useState({});
   const [billing, setBilling] = useState({
     name: '',
@@ -152,6 +157,48 @@ export default function CheckoutScreen({navigation}) {
     loadStates();
   }, [loadStates]);
 
+  const loadTaxSettings = useCallback(async () => {
+    setTaxSettingsLoading(true);
+    setTaxSettingsError('');
+
+    try {
+      const response = await api.get('/checkout/setting');
+      const rawTaxRate = response.data?.data?.services_tax;
+      if (
+        response.data?.status !== 'success' ||
+        rawTaxRate === null ||
+        rawTaxRate === undefined ||
+        rawTaxRate === ''
+      ) {
+        throw new Error('Invalid checkout tax settings response.');
+      }
+
+      const rate = Number(rawTaxRate);
+      if (!Number.isFinite(rate) || rate < 0) {
+        throw new Error('The checkout tax rate is invalid.');
+      }
+      setServiceTaxRate(rate);
+    } catch (error) {
+      const responseMessage =
+        error.response?.data?.message ||
+        error.response?.data?.msg ||
+        error.message;
+      const message =
+        typeof responseMessage === 'string'
+          ? responseMessage
+          : 'Unable to load the checkout tax rate.';
+      console.error('Failed to load checkout tax settings:', message);
+      setTaxSettingsError(message);
+      setServiceTaxRate(null);
+    } finally {
+      setTaxSettingsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTaxSettings();
+  }, [loadTaxSettings]);
+
   const subtotal = useMemo(
     () =>
       items.reduce(
@@ -163,13 +210,87 @@ export default function CheckoutScreen({navigation}) {
   );
   const shippingAddress = sameAsBilling ? billing : shipping;
   const shippingCost = shippingMethod ? shippingMethod.price : 0;
-  const tax = subtotal * 0.08;
-  const total = subtotal + shippingCost + tax;
+  const tax =
+    serviceTaxRate === null
+      ? null
+      : Math.round(
+          (((subtotal + shippingCost) * serviceTaxRate) / 100 +
+            Number.EPSILON) *
+            100,
+        ) / 100;
+  const total = tax === null ? null : subtotal + shippingCost + tax;
 
   const updateForm = (setter, field, value, errorKey) => {
     setter(current => ({...current, [field]: value}));
     if (errorKey) {
       setErrors(current => ({...current, [errorKey]: undefined}));
+    }
+  };
+
+  const selectShippingMethod = async () => {
+    if (isShippingLoading) {
+      return;
+    }
+
+    const getStateCode = address =>
+      states.find(
+        state =>
+          state.name.trim().toLowerCase() ===
+          address.state.trim().toLowerCase(),
+      )?.iso2;
+    const billingStateCode = getStateCode(billing);
+    const shippingStateCode = getStateCode(shippingAddress);
+
+    if (!billingStateCode || !shippingStateCode) {
+      setShippingError('Select a valid state for both addresses.');
+      return;
+    }
+
+    const payload = {
+      billing: {...billing, state: billingStateCode},
+      shipping: {...shippingAddress, state: shippingStateCode},
+      same_as_billing: sameAsBilling,
+      contact: {...contact},
+      cart: {...cartItems},
+    };
+
+    console.log('UPS Ground shipping request payload:', payload);
+    setIsShippingLoading(true);
+    setShippingError('');
+
+    try {
+      const response = await api.post(
+        '/checkout/shipping/ups-ground',
+        payload,
+      );
+      if (response.data?.status !== 1) {
+        throw new Error(
+          response.data?.msg || 'The shipping method could not be selected.',
+        );
+      }
+
+      const totalCharges = Number(response.data.totalCharges);
+      if (!Number.isFinite(totalCharges) || totalCharges < 0) {
+        throw new Error('The shipping response did not include valid charges.');
+      }
+
+      setShippingMethod({
+        ...SHIPPING_METHOD,
+        price: totalCharges,
+        service_type: response.data.service_type,
+      });
+      setErrors(current => ({...current, shippingMethod: undefined}));
+    } catch (error) {
+      const responseMessage = error.response?.data?.message;
+      const message =
+        (typeof responseMessage === 'string' && responseMessage) ||
+        error.message ||
+        'Unable to select UPS Ground. Please try again.';
+      console.error('UPS Ground shipping request failed:', message);
+      setShippingError(message);
+      setShippingMethod(null);
+    } finally {
+      setIsShippingLoading(false);
     }
   };
 
@@ -519,13 +640,12 @@ export default function CheckoutScreen({navigation}) {
           shippingMethod?.id === SHIPPING_METHOD.id &&
             styles.shippingOptionSelected,
         ]}
-        onPress={() => {
-          setShippingMethod(SHIPPING_METHOD);
-          setErrors(current => ({...current, shippingMethod: undefined}));
-        }}
+        onPress={selectShippingMethod}
+        disabled={isShippingLoading}
         accessibilityRole="radio"
         accessibilityState={{
           selected: shippingMethod?.id === SHIPPING_METHOD.id,
+          disabled: isShippingLoading,
         }}>
         <View
           style={[
@@ -538,17 +658,25 @@ export default function CheckoutScreen({navigation}) {
           ) : null}
         </View>
         <View style={styles.shippingOptionInfo}>
-          <Text style={styles.shippingOptionName}>{SHIPPING_METHOD.name}</Text>
-          <Text style={styles.shippingEstimate}>
-            Estimated delivery: {SHIPPING_METHOD.estimate}
+          <Text style={styles.shippingOptionName}>
+            {isShippingLoading ? 'Checking UPS Ground...' : SHIPPING_METHOD.name}
           </Text>
+          {/* <Text style={styles.shippingEstimate}>
+            Estimated delivery: {SHIPPING_METHOD.estimate}
+          </Text> */}
         </View>
-        <Text style={styles.shippingPrice}>
+        {isShippingLoading ? (
+          <ActivityIndicator size="small" color={COLORS.blue} />
+        ) : null}
+        {/* <Text style={styles.shippingPrice}>
           {formatCurrency(SHIPPING_METHOD.price)}
-        </Text>
+        </Text> */}
       </Pressable>
       {errors.shippingMethod ? (
         <Text style={styles.errorText}>{errors.shippingMethod}</Text>
+      ) : null}
+      {shippingError ? (
+        <Text style={styles.errorText}>{shippingError}</Text>
       ) : null}
       <View style={styles.secureNote}>
         <Icon name="information-circle-outline" size={19} color={COLORS.blue} />
@@ -677,13 +805,42 @@ export default function CheckoutScreen({navigation}) {
             {formatCurrency(shippingCost)}
           </Text>
         </View>
+        {taxSettingsError ? (
+          <View style={styles.taxSettingsError}>
+            <Text style={styles.taxSettingsErrorText}>
+              Could not load the service tax. {taxSettingsError}
+            </Text>
+            <TouchableOpacity
+              onPress={loadTaxSettings}
+              disabled={taxSettingsLoading}
+              accessibilityRole="button">
+              <Text style={styles.taxSettingsRetry}>
+                {taxSettingsLoading ? 'Loading…' : 'Retry'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Estimated tax</Text>
-          <Text style={styles.summaryValue}>{formatCurrency(tax)}</Text>
+          <Text style={styles.summaryLabel}>
+            Tax{serviceTaxRate === null ? '' : ` (${serviceTaxRate}%)`}
+          </Text>
+          <Text style={styles.summaryValue}>
+            {tax === null
+              ? taxSettingsLoading
+                ? 'Loading…'
+                : 'Unavailable'
+              : formatCurrency(tax)}
+          </Text>
         </View>
         <View style={[styles.summaryRow, styles.grandTotalRow]}>
           <Text style={styles.grandTotalLabel}>Total</Text>
-          <Text style={styles.grandTotalValue}>{formatCurrency(total)}</Text>
+          <Text style={styles.grandTotalValue}>
+            {total === null
+              ? taxSettingsLoading
+                ? 'Loading…'
+                : 'Unavailable'
+              : formatCurrency(total)}
+          </Text>
         </View>
       </View>
     </>

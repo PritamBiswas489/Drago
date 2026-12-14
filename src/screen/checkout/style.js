@@ -500,6 +500,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  taxSettingsError: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF1F0',
+    borderColor: '#F2C6C3',
+    borderWidth: 1,
+    borderRadius: 9,
+    marginVertical: 8,
+    padding: 10,
+  },
+  taxSettingsErrorText: {
+    flex: 1,
+    color: COLORS.red,
+    fontSize: 12,
+    lineHeight: 17,
+    marginRight: 10,
+  },
+  taxSettingsRetry: {
+    color: COLORS.blue,
+    fontSize: 13,
+    fontWeight: '800',
+  },
   grandTotalRow: {
     borderTopColor: '#DDE5EB',
     borderTopWidth: 1,
