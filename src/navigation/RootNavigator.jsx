@@ -52,7 +52,7 @@ function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      {/* <Tab.Screen name="Shop" component={ShopScreen} /> */}
+      <Tab.Screen name="Shop" component={ShopScreen} />
       <Tab.Screen name="Categories" component={CategoriesScreen} />
       <Tab.Screen name="Wishlist" component={WishlistScreen} />
       <Tab.Screen
