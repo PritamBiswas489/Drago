@@ -467,24 +467,30 @@ export default function CheckoutScreen({navigation}) {
     setIsSubmittingOrder(true);
     try {
       const response = await api.post('/checkout/create-order', payload);
-      if (
-        response.data?.status === 'error' ||
-        response.data?.status === 0 ||
-        response.data?.status === false
-      ) {
+      const orderData = response.data;
+      if (orderData?.success !== true) {
         throw new Error(
-          response.data?.message ||
-            response.data?.msg ||
+          orderData?.message ||
+            orderData?.msg ||
             'The order could not be created.',
         );
       }
 
-      Alert.alert(
-        'Order submitted',
-        response.data?.message ||
-          response.data?.msg ||
-          'Your order has been created successfully.',
-      );
+      const approvalUrl = orderData.approval_url;
+      if (
+        typeof approvalUrl !== 'string' ||
+        !/^https:\/\/(?:www\.)?(?:sandbox\.)?paypal\.com\/checkoutnow(?:\?|$)/i.test(
+          approvalUrl,
+        )
+      ) {
+        Alert.alert(
+          'Order created',
+          `${orderData.message || 'Your PayPal order was created.'} The PayPal approval link is missing or invalid.`,
+        );
+        return;
+      }
+
+      navigation.navigate('PayPalCheckout', {approvalUrl});
     } catch (error) {
       const responseMessage =
         error.response?.data?.message ||

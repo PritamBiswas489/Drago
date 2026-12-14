@@ -13,6 +13,7 @@ import ProfileScreen from '../screen/profile';
 import ProductDetailsScreen from '../screen/productDetails';
 import CartScreen from '../screen/cart';
 import CheckoutScreen from '../screen/checkout';
+import PaypalCheckoutScreen from '../screen/paypalCheckout';
 import LoginScreen from '../screen/auth/login';
 import RegisterScreen from '../screen/auth/register';
 import {COLORS} from '../theme/colors';
@@ -87,6 +88,10 @@ export default function RootNavigator() {
       <Stack.Screen name="CategoryType" component={CategoryTypeScreen} />
       <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="Checkout" component={CheckoutScreen} />
+      <Stack.Screen
+        name="PayPalCheckout"
+        component={PaypalCheckoutScreen}
+      />
     </Stack.Navigator>
   );
 }
