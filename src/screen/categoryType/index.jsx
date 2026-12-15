@@ -155,7 +155,7 @@ export default function CategoryTypeScreen({navigation, route}) {
       <AppHeader
         title={category?.title ? `${category.title}` : 'Category Types'}
         onBack={() => navigation.goBack()}
-        rightIcon="search-outline"
+        // rightIcon="search-outline"
       />
       <FlatList
         data={isLoading ? SKELETON_TYPES : categoryTypes}
