@@ -11,10 +11,12 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
 import PrimaryButton from '../../commonComponents/PrimaryButton';
 import {useCart} from '../../context/CartContext';
+import {useAuth} from '../../context/AuthContext';
 import styles from './style';
 export default function CartScreen({navigation}) {
   const insets = useSafeAreaInsets();
   const {cartItems, removeCartItem, updateCartItemQuantity} = useCart();
+  const {isAuthenticated} = useAuth();
   const items = Object.values(cartItems);
   const itemCount = items.reduce(
     (total, item) => total + (Number(item.quantity) || 0),
@@ -140,7 +142,13 @@ export default function CartScreen({navigation}) {
             ]}>
             <PrimaryButton
               title="Proceed to Checkout"
-              onPress={() => navigation.navigate('Checkout')}
+              onPress={() =>
+                isAuthenticated
+                  ? navigation.navigate('Checkout', {
+                      isGuestCheckout: false,
+                    })
+                  : navigation.navigate('Login', {returnTo: 'Checkout'})
+              }
             />
           </View>
         </>

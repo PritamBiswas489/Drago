@@ -308,6 +308,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  accountPasswordNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 13,
+    padding: 10,
+    borderRadius: 9,
+    backgroundColor: '#EFF7FC',
+  },
+  accountPasswordNoteText: {
+    flex: 1,
+    color: '#526A79',
+    fontSize: 12,
+    lineHeight: 18,
+  },
   shippingOption: {
     flexDirection: 'row',
     alignItems: 'center',

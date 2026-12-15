@@ -37,6 +37,7 @@ function FormField({
   keyboardType = 'default',
   autoCapitalize = 'words',
   maxLength,
+  secureTextEntry = false,
 }) {
   return (
     <View style={styles.field}>
@@ -53,6 +54,7 @@ function FormField({
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
+        secureTextEntry={secureTextEntry}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
@@ -87,11 +89,14 @@ function formatCurrency(value) {
   return `$${value.toFixed(2)}`;
 }
 
-export default function CheckoutScreen({navigation}) {
+export default function CheckoutScreen({navigation, route}) {
   const insets = useSafeAreaInsets();
   const {cartItems} = useCart();
+  const isGuestCheckout = route?.params?.isGuestCheckout === true;
   const items = Object.values(cartItems);
   const [step, setStep] = useState(0);
+  const [createAccount, setCreateAccount] = useState(isGuestCheckout);
+  const [accountPassword, setAccountPassword] = useState('');
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const [shippingMethod, setShippingMethod] = useState(null);
   const [isShippingLoading, setIsShippingLoading] = useState(false);
@@ -364,6 +369,9 @@ export default function CheckoutScreen({navigation}) {
     if (contact.phone.trim() && contact.phone.replace(/\D/g, '').length < 7) {
       nextErrors['contact.phone'] = 'Enter a valid phone number.';
     }
+    if (isGuestCheckout && createAccount && !accountPassword.trim()) {
+      nextErrors.accountPassword = 'Enter a password to create your account.';
+    }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -461,9 +469,16 @@ export default function CheckoutScreen({navigation}) {
           }
         : null,
       calculation,
+      ...(isGuestCheckout && createAccount
+        ? {password: accountPassword}
+        : {}),
     };
 
-    console.log('Create order request payload:', payload);
+    const payloadForLog = {...payload};
+    if ('password' in payloadForLog) {
+      payloadForLog.password = '[REDACTED]';
+    }
+    console.log('Create order request payload:', payloadForLog);
     setIsSubmittingOrder(true);
     try {
       const response = await api.post('/checkout/create-order', payload);
@@ -474,6 +489,10 @@ export default function CheckoutScreen({navigation}) {
             orderData?.msg ||
             'The order could not be created.',
         );
+      }
+
+      if (isGuestCheckout && createAccount) {
+        setAccountPassword('');
       }
 
       const approvalUrl = orderData.approval_url;
@@ -877,6 +896,66 @@ export default function CheckoutScreen({navigation}) {
           </>
         ) : null}
       </View>
+
+      {isGuestCheckout ? (
+        <View style={styles.sectionCard}>
+          <TouchableOpacity
+            style={styles.checkboxRow}
+            onPress={() => {
+              const nextValue = !createAccount;
+              setCreateAccount(nextValue);
+              if (!nextValue) {
+                setAccountPassword('');
+                setErrors(current => ({
+                  ...current,
+                  accountPassword: undefined,
+                }));
+              }
+            }}
+            accessibilityRole="checkbox"
+            accessibilityState={{checked: createAccount}}>
+            <View
+              style={[
+                styles.checkbox,
+                createAccount && styles.checkboxChecked,
+              ]}>
+              {createAccount ? (
+                <Icon name="checkmark" size={14} color="#FFFFFF" />
+              ) : null}
+            </View>
+            <Text style={styles.checkboxLabel}>Create An Account</Text>
+          </TouchableOpacity>
+          {createAccount ? (
+            <>
+              <View style={styles.accountPasswordNote}>
+                <Icon
+                  name="information-circle-outline"
+                  size={18}
+                  color={COLORS.blue}
+                />
+                <Text style={styles.accountPasswordNoteText}>
+                  Password saved. You may enter a different password until
+                  your order is submitted.
+                </Text>
+              </View>
+              <FormField
+                label="Password"
+                value={accountPassword}
+                error={errors.accountPassword}
+                autoCapitalize="none"
+                secureTextEntry
+                onChangeText={value => {
+                  setAccountPassword(value);
+                  setErrors(current => ({
+                    ...current,
+                    accountPassword: undefined,
+                  }));
+                }}
+              />
+            </>
+          ) : null}
+        </View>
+      ) : null}
     </>
   );
 

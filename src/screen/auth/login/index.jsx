@@ -35,6 +35,11 @@ export default function LoginScreen({navigation, route}) {
     try {
       await login(email.trim(), password);
       const returnTo = route.params?.returnTo;
+      if (returnTo === 'Checkout') {
+        navigation.replace('Checkout', {isGuestCheckout: false});
+        return;
+      }
+
       navigation.reset({
         index: 0,
         routes: [
@@ -140,6 +145,25 @@ export default function LoginScreen({navigation, route}) {
           onPress={handleLogin}
           style={styles.submitButton}
         />
+
+        {route.params?.returnTo === 'Checkout' ? (
+          <View style={styles.guestCheckout}>
+            <Text style={styles.guestDescription}>
+              Don&apos;t have an account? No problem, you can checkout as guest.
+              You&apos;ll have the option to create an account during the
+              checkout process.
+            </Text>
+            <TouchableOpacity
+              style={styles.guestButton}
+              onPress={() =>
+                navigation.replace('Checkout', {isGuestCheckout: true})
+              }
+              accessibilityRole="button">
+              <Text style={styles.guestButtonText}>Guest Checkout</Text>
+              <Icon name="arrow-forward" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         <View style={styles.secureNote}>
           <Icon name="shield-checkmark-outline" size={16} color="#587385" />
