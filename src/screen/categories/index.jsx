@@ -111,7 +111,11 @@ export default function CategoriesScreen({navigation}) {
 
   return (
     <View style={styles.page}>
-      <AppHeader title="Categories" rightIcon="search-outline" />
+      <AppHeader
+        title="Categories"
+        onBack={() => navigation.navigate('Home')}
+        rightIcon="search-outline"
+      />
       <FlatList
         data={isLoading ? SKELETON_CATEGORIES : categories}
         numColumns={2}
