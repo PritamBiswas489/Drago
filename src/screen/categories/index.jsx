@@ -99,7 +99,7 @@ export default function CategoriesScreen({navigation}) {
         <Image
           source={{uri: item.categoryimage_full}}
           style={styles.image}
-          resizeMode="cover"
+          resizeMode="contain"
           accessibilityLabel={`${item.title} category`}
         />
       ) : (
