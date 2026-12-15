@@ -79,7 +79,7 @@ export default function LoginScreen({navigation, route}) {
       </ImageBackground>
 
       <View style={styles.formCard}>
-        <Text style={styles.eyebrow}>MEMBER SIGN IN</Text>
+        <Text style={styles.eyebrow}>SIGN IN</Text>
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>
           Sign in to manage your account and orders.
@@ -146,7 +146,7 @@ export default function LoginScreen({navigation, route}) {
           <Text style={styles.secureText}>Your account is protected</Text>
         </View>
 
-        <View style={styles.signupRow}>
+        {/* <View style={styles.signupRow}>
           <Text style={styles.signupText}>New to Drago?</Text>
           <TouchableOpacity
             onPress={() => navigation.navigate('Register')}
@@ -154,7 +154,7 @@ export default function LoginScreen({navigation, route}) {
             accessibilityRole="button">
             <Text style={styles.signupLink}>Create an account</Text>
           </TouchableOpacity>
-        </View>
+        </View> */}
       </View>
     </ScrollView>
   );
