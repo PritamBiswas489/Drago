@@ -115,7 +115,10 @@ export default function WishlistScreen({navigation}) {
 
   return (
     <View style={styles.page}>
-      <AppHeader title="Wishlist" />
+      <AppHeader
+        title="Wishlist"
+        onBack={() => navigation.navigate('Account')}
+      />
       <FlatList
         data={products}
         keyExtractor={item => String(item.id)}
