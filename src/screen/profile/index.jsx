@@ -122,7 +122,9 @@ export default function ProfileScreen({navigation}) {
                 onPress={
                   item.label === 'Wishlist'
                     ? () => navigation.navigate('Wishlist')
-                    : undefined
+                    : item.label === 'My Orders'
+                      ? () => navigation.getParent()?.navigate('Orders')
+                      : undefined
                 }
                 activeOpacity={0.7}
                 accessibilityRole="button"

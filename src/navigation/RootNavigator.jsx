@@ -11,6 +11,8 @@ import CategoriesScreen from '../screen/categories';
 import CategoryTypeScreen from '../screen/categoryType';
 import CustomRodsScreen from '../screen/customRods';
 import WishlistScreen from '../screen/wishlist';
+import OrdersScreen from '../screen/orders';
+import OrderDetailsScreen from '../screen/orderDetails';
 import ProfileScreen from '../screen/profile';
 import ProductDetailsScreen from '../screen/productDetails';
 import CartScreen from '../screen/cart';
@@ -95,6 +97,8 @@ export default function RootNavigator() {
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
       <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} />
+      <Stack.Screen name="Orders" component={OrdersScreen} />
+      <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
       <Stack.Screen name="CategoryType" component={CategoryTypeScreen} />
       <Stack.Screen name="CustomRods" component={CustomRodsScreen} />
       <Stack.Screen name="Shop" component={ShopScreen} />
