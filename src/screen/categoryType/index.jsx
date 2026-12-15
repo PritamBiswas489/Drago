@@ -121,14 +121,19 @@ export default function CategoryTypeScreen({navigation, route}) {
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.8}
-      onPress={() =>
+      onPress={() => {
+        if (item.typename?.trim().toLowerCase() === 'custom rods') {
+          navigation.navigate('CustomRods');
+          return;
+        }
+
         navigation.navigate('Shop', {
           categoryId,
           typeId: item.id,
           categoryTitle,
           typeName: item.typename,
-        })
-      }
+        });
+      }}
       accessibilityRole="button"
       accessibilityLabel={`View ${item.typename} products`}>
       {item.typeimage_full ? (
