@@ -17,6 +17,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
 import api from '../../config/frontApi.config';
+import {useAuth} from '../../context/AuthContext';
 import {useCart} from '../../context/CartContext';
 import {COLORS} from '../../theme/colors';
 import {savePaymentState} from '../payment/paymentStorage';
@@ -93,10 +94,11 @@ function formatCurrency(value) {
 export default function CheckoutScreen({navigation, route}) {
   const insets = useSafeAreaInsets();
   const {cartItems} = useCart();
+  const {isAuthenticated, token} = useAuth();
   const isGuestCheckout = route?.params?.isGuestCheckout === true;
   const items = Object.values(cartItems);
   const [step, setStep] = useState(0);
-  const [createAccount, setCreateAccount] = useState(isGuestCheckout);
+  const [createAccount, setCreateAccount] = useState(false);
   const [accountPassword, setAccountPassword] = useState('');
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const [shippingMethod, setShippingMethod] = useState(null);
@@ -470,6 +472,9 @@ export default function CheckoutScreen({navigation, route}) {
           }
         : null,
       calculation,
+      user_login: isAuthenticated ? 'yes' : 'no',
+      ...(isAuthenticated && token ? {token} : {}),
+      create_account: isGuestCheckout && createAccount ? 'yes' : 'no',
       ...(isGuestCheckout && createAccount
         ? {password: accountPassword}
         : {}),
@@ -478,6 +483,9 @@ export default function CheckoutScreen({navigation, route}) {
     const payloadForLog = {...payload};
     if ('password' in payloadForLog) {
       payloadForLog.password = '[REDACTED]';
+    }
+    if ('token' in payloadForLog) {
+      payloadForLog.token = '[REDACTED]';
     }
     console.log('Create order request payload:', payloadForLog);
     setIsSubmittingOrder(true);
