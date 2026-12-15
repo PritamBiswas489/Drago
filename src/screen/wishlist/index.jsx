@@ -125,13 +125,39 @@ export default function WishlistScreen({navigation}) {
           products.length === 0 && styles.emptyList,
         ]}
         showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.intro}>
+            <View style={styles.introIcon}>
+              <Icon name="heart" size={22} color="#E65B66" />
+            </View>
+            <View style={styles.introCopy}>
+              <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
+              <Text style={styles.introTitle}>Saved for later</Text>
+              <Text style={styles.introText}>
+                {products.length
+                  ? `${products.length} ${products.length === 1 ? 'item' : 'items'} saved to your wishlist`
+                  : 'Keep the gear you love all in one place.'}
+              </Text>
+            </View>
+          </View>
+        }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Icon name="heart-outline" size={52} color="#9AA8B3" />
+            <View style={styles.emptyIcon}>
+              <Icon name="heart-outline" size={34} color="#9AA8B3" />
+            </View>
             <Text style={styles.emptyTitle}>Your wishlist is empty</Text>
             <Text style={styles.emptyText}>
-              Tap a product heart to save it here.
+              Browse the collection and tap the heart on anything you’d like to
+              save.
             </Text>
+            <TouchableOpacity
+              style={styles.browseButton}
+              onPress={() => navigation.navigate('Categories')}
+              accessibilityRole="button">
+              <Text style={styles.browseButtonText}>Explore categories</Text>
+              <Icon name="arrow-forward" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
         }
       />

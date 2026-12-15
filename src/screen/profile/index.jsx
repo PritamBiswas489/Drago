@@ -13,21 +13,27 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {COLORS} from '../../theme/colors';
 import {useAuth} from '../../context/AuthContext';
+import {useWishlist} from '../../context/WishlistContext';
 import styles from './style';
 
 const rows = [
-  {icon: 'receipt-outline', label: 'My Orders'},
-  {icon: 'heart-outline', label: 'Wishlist'},
-  {icon: 'person-outline', label: 'Account Details'},
-  {icon: 'location-outline', label: 'Shipping Address'},
-  {icon: 'card-outline', label: 'Payment Methods'},
-  {icon: 'notifications-outline', label: 'Notifications', notification: true},
-  {icon: 'help-circle-outline', label: 'Help & Support'},
+  {
+    icon: 'receipt-outline',
+    label: 'My Orders',
+    description: 'View and track your purchases',
+  },
+  {
+    icon: 'heart-outline',
+    label: 'Wishlist',
+    description: 'Your saved rods and gear',
+  },
 ];
 
 export default function ProfileScreen({navigation}) {
   const {isAuthenticated, logout, user} = useAuth();
+  const {wishlistItems} = useWishlist();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const wishlistCount = Object.keys(wishlistItems).length;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -101,25 +107,47 @@ export default function ProfileScreen({navigation}) {
                 resizeMode="cover"
               />
               <Text style={styles.name}>{user?.name || 'My Account'}</Text>
-              <Text style={styles.email}>{user?.email || ''}</Text>
+              <Text style={styles.email}>
+                {user?.email || 'Welcome to Drago'}
+              </Text>
             </View>
           </ImageBackground>
 
           <View style={styles.menu}>
-            {rows.map((item, index) => (
+            <Text style={styles.sectionTitle}>YOUR ACCOUNT</Text>
+            {rows.map(item => (
               <TouchableOpacity
                 key={item.label}
-                style={[
-                  styles.row,
-                  index === rows.length - 1 && styles.lastMenuRow,
-                ]}
+                style={styles.row}
+                onPress={
+                  item.label === 'Wishlist'
+                    ? () => navigation.navigate('Wishlist')
+                    : undefined
+                }
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={item.label}>
-                <Icon name={item.icon} size={30} color={COLORS.navy} />
-                <Text style={styles.label}>{item.label}</Text>
-                {item.notification ? <View style={styles.notificationDot} /> : null}
-                <Icon name="chevron-forward" size={30} color={COLORS.navy} />
+                accessibilityLabel={
+                  item.label === 'Wishlist'
+                    ? `Wishlist, ${wishlistCount} saved items`
+                    : item.label
+                }>
+                <View style={styles.iconWrap}>
+                  <Icon
+                    name={item.icon}
+                    size={22}
+                    color={item.label === 'Wishlist' ? COLORS.orange : COLORS.navy}
+                  />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={styles.label}>{item.label}</Text>
+                  <Text style={styles.rowDescription}>{item.description}</Text>
+                </View>
+                {item.label === 'Wishlist' && wishlistCount > 0 ? (
+                  <View style={styles.countBadge}>
+                    <Text style={styles.countText}>{wishlistCount}</Text>
+                  </View>
+                ) : null}
+                <Icon name="chevron-forward" size={22} color={COLORS.muted} />
               </TouchableOpacity>
             ))}
 
@@ -130,10 +158,16 @@ export default function ProfileScreen({navigation}) {
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Log out">
-              <Icon name="log-out-outline" size={34} color="#EF2028" />
-              <Text style={[styles.label, styles.logoutLabel]}>
-                {isLoggingOut ? 'Logging Out...' : 'Log Out'}
-              </Text>
+              <View style={[styles.iconWrap, styles.logoutIconWrap]}>
+                <Icon name="log-out-outline" size={22} color="#D94C4C" />
+              </View>
+              <View style={styles.rowText}>
+                <Text style={[styles.label, styles.logoutLabel]}>
+                  {isLoggingOut ? 'Logging Out...' : 'Log Out'}
+                </Text>
+                <Text style={styles.rowDescription}>Sign out of your account</Text>
+              </View>
+              <Icon name="chevron-forward" size={22} color="#D94C4C" />
             </TouchableOpacity>
           </View>
         </ScrollView>
