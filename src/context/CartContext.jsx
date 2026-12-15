@@ -52,14 +52,19 @@ export function CartProvider({children}) {
     });
   }, []);
 
+  const clearCart = useCallback(() => {
+    setCartItems({});
+  }, []);
+
   const value = useMemo(
     () => ({
       cartItems,
       addCartItem,
       updateCartItemQuantity,
       removeCartItem,
+      clearCart,
     }),
-    [addCartItem, cartItems, removeCartItem, updateCartItemQuantity],
+    [addCartItem, cartItems, clearCart, removeCartItem, updateCartItemQuantity],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

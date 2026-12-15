@@ -19,6 +19,7 @@ import AppHeader from '../../commonComponents/AppHeader';
 import api from '../../config/frontApi.config';
 import {useCart} from '../../context/CartContext';
 import {COLORS} from '../../theme/colors';
+import {savePaymentState} from '../payment/paymentStorage';
 import styles from './style';
 
 const STEPS = ['Customer Info', 'Shipping Method', 'Checkout'];
@@ -509,7 +510,32 @@ export default function CheckoutScreen({navigation, route}) {
         return;
       }
 
-      navigation.navigate('PayPalCheckout', {approvalUrl});
+      const paymentDetails = {
+        status: 'pending',
+        localOrderId: orderData.local_order_id,
+        paypalOrderId: orderData.paypal_order_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        approvalUrl,
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        await savePaymentState(paymentDetails);
+      } catch (error) {
+        console.error('Failed to save PayPal order details:', error);
+        Alert.alert(
+          'Payment not started',
+          `Order ${orderData.local_order_id} was created, but payment details could not be saved on this device. Please contact support before creating another order.`,
+        );
+        return;
+      }
+      navigation.navigate('PayPalCheckout', {
+        approvalUrl,
+        localOrderId: orderData.local_order_id,
+        paypalOrderId: orderData.paypal_order_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+      });
     } catch (error) {
       const responseMessage =
         error.response?.data?.message ||

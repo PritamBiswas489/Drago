@@ -18,6 +18,9 @@ import ProductDetailsScreen from '../screen/productDetails';
 import CartScreen from '../screen/cart';
 import CheckoutScreen from '../screen/checkout';
 import PaypalCheckoutScreen from '../screen/paypalCheckout';
+import PayPalReturnScreen from '../screen/payment/PayPalReturnScreen';
+import PaymentSuccessScreen from '../screen/payment/PaymentSuccessScreen';
+import PaymentCancelScreen from '../screen/payment/PaymentCancelScreen';
 import LoginScreen from '../screen/auth/login';
 import RegisterScreen from '../screen/auth/register';
 import {COLORS} from '../theme/colors';
@@ -108,6 +111,9 @@ export default function RootNavigator() {
         name="PayPalCheckout"
         component={PaypalCheckoutScreen}
       />
+      <Stack.Screen name="PayPalReturn" component={PayPalReturnScreen} />
+      <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
+      <Stack.Screen name="PaymentCancel" component={PaymentCancelScreen} />
     </Stack.Navigator>
   );
 }
