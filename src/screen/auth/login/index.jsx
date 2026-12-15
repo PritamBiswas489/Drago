@@ -1,10 +1,14 @@
 import React, {useState} from 'react';
 import {
+  Image,
+  ImageBackground,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
+  View,
 } from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
 import PrimaryButton from '../../../commonComponents/PrimaryButton';
 import {useAuth} from '../../../context/AuthContext';
 import styles from './style';
@@ -53,61 +57,105 @@ export default function LoginScreen({navigation, route}) {
   return (
     <ScrollView
       contentContainerStyle={styles.page}
-      keyboardShouldPersistTaps="handled">
-      <Text style={styles.brand}>DRAGO</Text>
-      <Text style={styles.subBrand}>CUSTOM RODS</Text>
-      <Text style={styles.title}>Welcome Back</Text>
-      <Text style={styles.subtitle}>Login to your account</Text>
-      <TextInput
-        placeholder="Email Address"
-        placeholderTextColor="#929BA5"
-        style={styles.input}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        textContentType="emailAddress"
-        value={email}
-        onChangeText={setEmail}
-        editable={!isSubmitting}
-      />
-      <TextInput
-        placeholder="Password"
-        placeholderTextColor="#929BA5"
-        style={styles.input}
-        secureTextEntry
-        autoComplete="password"
-        textContentType="password"
-        value={password}
-        onChangeText={setPassword}
-        editable={!isSubmitting}
-      />
-      {errorMessage ? (
-        <Text style={styles.errorMessage} accessibilityRole="alert">
-          {errorMessage}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}>
+      <ImageBackground
+        source={require('../../../assets/images/splash/splash.png')}
+        resizeMode="cover"
+        style={styles.hero}>
+        <View style={styles.heroOverlay} />
+        <View style={styles.logoPanel}>
+          <Image
+            source={require('../../../assets/images/splash/logo 5.png')}
+            resizeMode="contain"
+            style={styles.logo}
+            accessibilityLabel="Drago Custom Rods"
+          />
+        </View>
+        <View style={styles.heroMessage}>
+          <Icon name="water-outline" size={18} color="#BEEBFF" />
+          <Text style={styles.heroCaption}>GEAR UP FOR YOUR NEXT ADVENTURE</Text>
+        </View>
+      </ImageBackground>
+
+      <View style={styles.formCard}>
+        <Text style={styles.eyebrow}>MEMBER SIGN IN</Text>
+        <Text style={styles.title}>Welcome back</Text>
+        <Text style={styles.subtitle}>
+          Sign in to manage your account and orders.
         </Text>
-      ) : null}
-      <TouchableOpacity style={styles.forgot}>
-        <Text style={styles.link}>Forgot Password?</Text>
-      </TouchableOpacity>
-      <PrimaryButton
-        title={isSubmitting ? 'Signing In...' : 'Log In'}
-        onPress={handleLogin}
-      />
-      {/* <Text style={styles.or}>or continue with</Text>
-      <TouchableOpacity style={styles.social}>
-        <Text style={styles.socialText}>Continue with Apple</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.social}>
-        <Text style={styles.socialText}>Continue with Google</Text>
-      </TouchableOpacity>
-      <Text style={styles.bottom}>
-        Don't have an account?{' '}
-        <Text
-          style={styles.link}
-          onPress={() => navigation.navigate('Register')}>
-          Sign Up
-        </Text>
-      </Text> */}
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.fieldLabel}>EMAIL ADDRESS</Text>
+          <View style={styles.inputWrap}>
+            <Icon name="mail-outline" size={20} color="#8293A0" />
+            <TextInput
+              placeholder="you@example.com"
+              placeholderTextColor="#9AA7B1"
+              style={styles.input}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              value={email}
+              onChangeText={setEmail}
+              editable={!isSubmitting}
+              returnKeyType="next"
+            />
+          </View>
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.fieldLabel}>PASSWORD</Text>
+          <View style={styles.inputWrap}>
+            <Icon name="lock-closed-outline" size={20} color="#8293A0" />
+            <TextInput
+              placeholder="Enter your password"
+              placeholderTextColor="#9AA7B1"
+              style={styles.input}
+              secureTextEntry
+              autoComplete="password"
+              textContentType="password"
+              value={password}
+              onChangeText={setPassword}
+              editable={!isSubmitting}
+              returnKeyType="done"
+              onSubmitEditing={handleLogin}
+            />
+          </View>
+        </View>
+
+        {errorMessage ? (
+          <View style={styles.errorBox}>
+            <Icon name="alert-circle-outline" size={19} color="#C83D48" />
+            <Text style={styles.errorMessage} accessibilityRole="alert">
+              {errorMessage}
+            </Text>
+          </View>
+        ) : null}
+
+        <PrimaryButton
+          title={isSubmitting ? 'Signing In...' : 'Sign In'}
+          onPress={handleLogin}
+          style={styles.submitButton}
+        />
+
+        <View style={styles.secureNote}>
+          <Icon name="shield-checkmark-outline" size={16} color="#587385" />
+          <Text style={styles.secureText}>Your account is protected</Text>
+        </View>
+
+        <View style={styles.signupRow}>
+          <Text style={styles.signupText}>New to Drago?</Text>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Register')}
+            disabled={isSubmitting}
+            accessibilityRole="button">
+            <Text style={styles.signupLink}>Create an account</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </ScrollView>
   );
 }

@@ -1,6 +1,156 @@
-import { StyleSheet } from 'react-native';
-import { COLORS } from '../../../theme/colors';
+import {StyleSheet} from 'react-native';
+import {COLORS} from '../../../theme/colors';
 
-const styles = StyleSheet.create({page:{flexGrow:1,backgroundColor:'#fff',padding:28,justifyContent:'center'},brand:{fontSize:48,fontWeight:'900',letterSpacing:2,color:'#087CC0',textAlign:'center'},subBrand:{fontSize:15,letterSpacing:4,color:'#7C8790',textAlign:'center',marginBottom:38},title:{fontSize:32,fontWeight:'800',color:COLORS.navy,textAlign:'center'},subtitle:{fontSize:17,color:COLORS.muted,textAlign:'center',marginBottom:28},input:{height:56,borderWidth:1,borderColor:COLORS.border,borderRadius:18,paddingHorizontal:18,marginBottom:14,fontSize:16,color:COLORS.ink},forgot:{alignItems:'flex-end',marginBottom:24},link:{color:COLORS.blue,fontWeight:'700'},errorMessage:{color:COLORS.red,fontSize:14,marginBottom:12,textAlign:'center'},or:{textAlign:'center',color:COLORS.muted,marginVertical:22},social:{height:54,borderWidth:1,borderColor:COLORS.border,borderRadius:28,justifyContent:'center',alignItems:'center',marginBottom:12},socialText:{fontSize:16,fontWeight:'600',color:COLORS.ink},bottom:{textAlign:'center',marginTop:22,color:COLORS.muted,fontSize:15}});
+const styles = StyleSheet.create({
+  page: {
+    flexGrow: 1,
+    backgroundColor: COLORS.background,
+  },
+  hero: {
+    height: 282,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.navyDeep,
+    paddingHorizontal: 24,
+  },
+  heroOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(2, 27, 44, 0.3)',
+  },
+  logoPanel: {
+    width: '100%',
+    maxWidth: 330,
+    height: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 19,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    shadowColor: '#001827',
+    shadowOffset: {width: 0, height: 6},
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  logo: {
+    width: '100%',
+    height: 68,
+  },
+  heroMessage: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    gap: 8,
+  },
+  heroCaption: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.25,
+  },
+  formCard: {
+    flexGrow: 1,
+    marginTop: -22,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 30,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    backgroundColor: '#FFFFFF',
+  },
+  eyebrow: {
+    color: COLORS.orange,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.35,
+    textAlign: 'center',
+  },
+  title: {
+    color: COLORS.navyDeep,
+    fontSize: 30,
+    lineHeight: 37,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  subtitle: {
+    color: COLORS.muted,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 4,
+    marginBottom: 25,
+  },
+  fieldGroup: {
+    marginBottom: 16,
+  },
+  fieldLabel: {
+    color: '#536777',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  inputWrap: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: '#DCE5EB',
+    borderRadius: 14,
+    backgroundColor: '#FBFCFD',
+  },
+  input: {
+    flex: 1,
+    height: '100%',
+    color: COLORS.ink,
+    fontSize: 15,
+    marginLeft: 11,
+    paddingVertical: 0,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    marginBottom: 16,
+    borderRadius: 12,
+    backgroundColor: '#FFF0F1',
+    gap: 8,
+  },
+  errorMessage: {
+    flex: 1,
+    color: '#B92D38',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  submitButton: {
+    minHeight: 56,
+    marginTop: 5,
+    borderRadius: 14,
+    backgroundColor: COLORS.orange,
+  },
+  secureNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 17,
+    gap: 7,
+  },
+  secureText: {
+    color: '#587385',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  signupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 24,
+    gap: 5,
+  },
+  signupText: {color: COLORS.muted, fontSize: 13},
+  signupLink: {color: COLORS.blue, fontSize: 13, fontWeight: '800'},
+});
 
 export default styles;
