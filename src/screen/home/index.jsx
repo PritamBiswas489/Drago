@@ -25,10 +25,10 @@ const categories = [
 
 const drawerLinks = [
   { label: 'Home', icon: 'home-outline', route: 'Home' },
-  { label: 'Shop', icon: 'storefront-outline', route: 'Shop' },
+  // { label: 'Shop', icon: 'storefront-outline', route: 'Shop' },
   { label: 'Categories', icon: 'grid-outline', route: 'Categories' },
   { label: 'Wishlist', icon: 'heart-outline', route: 'Wishlist' },
-  { label: 'My Account', icon: 'person-outline', route: 'Account' },
+  // { label: 'My Account', icon: 'person-outline', route: 'Account' },
 ];
 
 export default function HomeScreen({ navigation }) {
