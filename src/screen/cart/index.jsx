@@ -95,7 +95,7 @@ export default function CartScreen({navigation}) {
     <View style={styles.page}>
       <AppHeader
         title={`My Cart (${itemCount})`}
-        onBack={() => navigation.goBack()}
+        onBack={() => navigation.navigate('Home')}
       />
       <FlatList
         data={items}

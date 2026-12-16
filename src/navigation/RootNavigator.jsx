@@ -25,13 +25,19 @@ import LoginScreen from '../screen/auth/login';
 import RegisterScreen from '../screen/auth/register';
 import {COLORS} from '../theme/colors';
 import {useAuth} from '../context/AuthContext';
+import {useCart} from '../context/CartContext';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function MainTabs() {
   const {isAuthenticated} = useAuth();
+  const {cartItems} = useCart();
   const insets = useSafeAreaInsets();
+  const cartCount = Object.values(cartItems).reduce(
+    (total, item) => total + (Number(item.quantity) || 0),
+    0,
+  );
 
   return (
     <Tab.Navigator
@@ -58,6 +64,7 @@ function MainTabs() {
         tabBarIcon: ({color, size, focused}) => {
           const icons = {
             Home: focused ? 'home' : 'home-outline',
+            Cart: focused ? 'cart' : 'cart-outline',
             Shop: focused ? 'bag' : 'bag-outline',
             Categories: focused ? 'grid' : 'grid-outline',
             Wishlist: focused ? 'heart' : 'heart-outline',
@@ -71,6 +78,11 @@ function MainTabs() {
       {/* <Tab.Screen name="Shop" component={ShopScreen} /> */}
       <Tab.Screen name="Categories" component={CategoriesScreen} />
       <Tab.Screen name="Wishlist" component={WishlistScreen} />
+      <Tab.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{tabBarBadge: cartCount > 0 ? cartCount : undefined}}
+      />
       <Tab.Screen
         name="Account"
         component={ProfileScreen}
@@ -105,7 +117,6 @@ export default function RootNavigator() {
       <Stack.Screen name="CategoryType" component={CategoryTypeScreen} />
       <Stack.Screen name="CustomRods" component={CustomRodsScreen} />
       <Stack.Screen name="Shop" component={ShopScreen} />
-      <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="Checkout" component={CheckoutScreen} />
       <Stack.Screen
         name="PayPalCheckout"

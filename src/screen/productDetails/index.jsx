@@ -238,7 +238,7 @@ export default function ProductDetailsScreen({route, navigation}) {
       conditions: [],
     });
 
-    navigation.navigate('Cart');
+    navigation.navigate('Main', {screen: 'Cart'});
   };
 
   return (

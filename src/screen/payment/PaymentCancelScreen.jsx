@@ -92,7 +92,7 @@ export default function PaymentCancelScreen({navigation, route}) {
         ) : null}
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation.navigate('Cart')}
+          onPress={() => navigation.navigate('Main', {screen: 'Cart'})}
           accessibilityRole="button">
           <Text style={styles.primaryButtonText}>Return to cart</Text>
         </TouchableOpacity>
