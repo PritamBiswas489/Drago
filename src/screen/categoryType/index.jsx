@@ -33,8 +33,12 @@ export default function CategoryTypeScreen({navigation, route}) {
   const slug = category?.slug;
   const categoryId = category?.id;
   const categoryTitle = category?.title;
-  const [categoryTypes, setCategoryTypes] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const initialTypes = route?.params?.categoryTypes;
+  const hasInitialTypes = Array.isArray(initialTypes);
+  const [categoryTypes, setCategoryTypes] = useState(
+    hasInitialTypes ? initialTypes : [],
+  );
+  const [isLoading, setIsLoading] = useState(!hasInitialTypes);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasError, setHasError] = useState(false);
   const pulse = useRef(new Animated.Value(0.35)).current;
@@ -94,8 +98,10 @@ export default function CategoryTypeScreen({navigation, route}) {
   );
 
   useEffect(() => {
-    loadCategoryTypes();
-  }, [loadCategoryTypes]);
+    if (!hasInitialTypes) {
+      loadCategoryTypes();
+    }
+  }, [hasInitialTypes, loadCategoryTypes]);
 
   useEffect(() => {
     if (!isLoading) {
