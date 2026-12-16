@@ -25,18 +25,12 @@ api.interceptors.response.use(async (res) => {
     
     return res;
 }, error => {
-    console.error('Response Error:', error);
+    console.error('Response Error:', error.message);
     if (error.response) {
         // The request was made and the server responded with a status code outside the range of 2xx
         console.error('Response Data:', error.response.data);
         console.error('Response Status:', error.response.status);
         console.error('Response Headers:', error.response.headers);
-    } else if (error.request) {
-        // The request was made but no response was received
-        console.error('Request Data:', error.request);
-    } else {
-        // Something happened in setting up the request that triggered an Error
-        console.error('Error Message:', error.message);
     }
     return Promise.reject(error);
 });

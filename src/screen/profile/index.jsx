@@ -27,6 +27,11 @@ const rows = [
     label: 'Wishlist',
     description: 'Your saved rods and gear',
   },
+  {
+    icon: 'lock-closed-outline',
+    label: 'Change Password',
+    description: 'Update your account password',
+  },
 ];
 
 export default function ProfileScreen({navigation}) {
@@ -65,6 +70,16 @@ export default function ProfileScreen({navigation}) {
       );
     } finally {
       setIsLoggingOut(false);
+    }
+  };
+
+  const handleAccountRowPress = item => {
+    if (item.label === 'Wishlist') {
+      navigation.navigate('Wishlist');
+    } else if (item.label === 'My Orders') {
+      navigation.getParent()?.navigate('Orders');
+    } else if (item.label === 'Change Password') {
+      navigation.getParent()?.navigate('ChangePassword');
     }
   };
 
@@ -119,13 +134,7 @@ export default function ProfileScreen({navigation}) {
               <TouchableOpacity
                 key={item.label}
                 style={styles.row}
-                onPress={
-                  item.label === 'Wishlist'
-                    ? () => navigation.navigate('Wishlist')
-                    : item.label === 'My Orders'
-                      ? () => navigation.getParent()?.navigate('Orders')
-                      : undefined
-                }
+                onPress={() => handleAccountRowPress(item)}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel={

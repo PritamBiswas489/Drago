@@ -23,6 +23,7 @@ import PaymentSuccessScreen from '../screen/payment/PaymentSuccessScreen';
 import PaymentCancelScreen from '../screen/payment/PaymentCancelScreen';
 import PolicyScreen from '../screen/policies';
 import SocialWebScreen from '../screen/socialWeb';
+import ChangePasswordScreen from '../screen/changePassword';
 import LoginScreen from '../screen/auth/login';
 import RegisterScreen from '../screen/auth/register';
 import {COLORS} from '../theme/colors';
@@ -131,6 +132,10 @@ export default function RootNavigator() {
       <Stack.Screen name="TermsAndConditions" component={PolicyScreen} />
       <Stack.Screen name="ShippingReturns" component={PolicyScreen} />
       <Stack.Screen name="SocialWeb" component={SocialWebScreen} />
+      <Stack.Screen
+        name="ChangePassword"
+        component={ChangePasswordScreen}
+      />
     </Stack.Navigator>
   );
 }

@@ -93,9 +93,9 @@ export function AuthProvider({children}) {
     return loginData.user;
   }, []);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async ({localOnly = false} = {}) => {
     console.log('Logging out user:', token);
-    if (token) {
+    if (token && !localOnly) {
       const response = await authApi.post('/auth/logout');
       console.log('Logout response:', response);
       if (response.data?.status !== 'success') {
