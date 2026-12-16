@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import AppHeader from '../../commonComponents/AppHeader';
 import api from '../../config/frontApi.config';
@@ -23,6 +24,7 @@ import {
 import styles from './style';
 
 export default function OrdersScreen({navigation}) {
+  const insets = useSafeAreaInsets();
   const {token} = useAuth();
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -231,6 +233,7 @@ export default function OrdersScreen({navigation}) {
         contentContainerStyle={[
           styles.list,
           !orders.length && styles.emptyList,
+          {paddingBottom: insets.bottom + 28},
         ]}
         onRefresh={() => loadPage(1, true)}
         refreshing={isRefreshing}

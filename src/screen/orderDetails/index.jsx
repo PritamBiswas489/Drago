@@ -1,5 +1,6 @@
 import React from 'react';
 import {Image, ScrollView, Text, View} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import AppHeader from '../../commonComponents/AppHeader';
 import {COLORS} from '../../theme/colors';
@@ -43,6 +44,7 @@ function AddressCard({title, icon, address, name, phone}) {
 }
 
 export default function OrderDetailsScreen({route, navigation}) {
+  const insets = useSafeAreaInsets();
   const order = route.params?.order;
   const items = getOrderItems(order);
   const itemSubtotal = items.reduce((subtotal, item) => {
@@ -66,7 +68,10 @@ export default function OrderDetailsScreen({route, navigation}) {
       />
       {order ? (
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            {paddingBottom: insets.bottom + 28},
+          ]}
           showsVerticalScrollIndicator={false}>
           <View style={styles.orderSummaryCard}>
             <View style={styles.summaryHeader}>
