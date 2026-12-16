@@ -9,12 +9,14 @@ import {
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import PrimaryButton from '../../../commonComponents/PrimaryButton';
 import {useAuth} from '../../../context/AuthContext';
 import styles from './style';
 
 export default function LoginScreen({navigation, route}) {
   const {login} = useAuth();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,7 +63,10 @@ export default function LoginScreen({navigation, route}) {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.page}
+      contentContainerStyle={[
+        styles.page,
+        {paddingBottom: Math.max(insets.bottom, 24)},
+      ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       <ImageBackground
@@ -69,6 +74,17 @@ export default function LoginScreen({navigation, route}) {
         resizeMode="cover"
         style={styles.hero}>
         <View style={styles.heroOverlay} />
+        <TouchableOpacity
+          style={[styles.backButton, {top: insets.top + 8}]}
+          onPress={() =>
+            navigation.canGoBack()
+              ? navigation.goBack()
+              : navigation.navigate('Main')
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Go back">
+          <Icon name="chevron-back" size={28} color="#FFFFFF" />
+        </TouchableOpacity>
         <View style={styles.logoPanel}>
           <Image
             source={require('../../../assets/images/splash/logo 5.png')}

@@ -12,10 +12,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.navyDeep,
     paddingHorizontal: 24,
+    paddingTop: 48,
   },
   heroOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(2, 27, 44, 0.3)',
+  },
+  backButton: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 1,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: 'rgba(2, 27, 44, 0.45)',
   },
   logoPanel: {
     width: '100%',
