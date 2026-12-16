@@ -230,7 +230,11 @@ export default function ShopScreen({navigation, route}) {
           )}
         </View>
 
-        <Text style={styles.headerTitle}>
+        <Text
+          style={styles.headerTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}>
           {isCategoryFiltered
             ? isTypeFiltered
               ? route?.params?.typeName || route?.params?.categoryTitle || 'Shop'
@@ -238,17 +242,21 @@ export default function ShopScreen({navigation, route}) {
             : 'Custom Rods'}
         </Text>
 
-        <TouchableOpacity
-          style={styles.headerAction}
-          activeOpacity={0.65}
-          hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
-          onPress={() => setSortAscending(value => !value)}
-          accessibilityRole="button"
-          accessibilityLabel={
-            sortAscending ? 'Sort by price high to low' : 'Sort by price low to high'
-          }>
-          <Icon name="swap-vertical" size={30} color="#FFFFFF" />
-        </TouchableOpacity>
+        <View style={styles.headerActionsRight}>
+          <TouchableOpacity
+            style={styles.headerAction}
+            activeOpacity={0.65}
+            hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+            onPress={() => setSortAscending(value => !value)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              sortAscending
+                ? 'Sort by price high to low'
+                : 'Sort by price low to high'
+            }>
+            <Icon name="swap-vertical" size={30} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {!isCategoryFiltered && filtersVisible ? (

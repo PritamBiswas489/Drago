@@ -18,6 +18,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  headerActionsRight: {
+    width: 100,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
   headerAction: {
     width: 50,
     height: 50,
@@ -124,7 +130,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   name: {
-    minHeight: 54,
     color: '#101010',
     fontSize: 17,
     lineHeight: 21,
@@ -137,7 +142,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 29,
     fontWeight: '800',
-    marginTop: 3,
+    marginTop: 0,
     marginHorizontal: 4,
     marginBottom: 4,
   },
