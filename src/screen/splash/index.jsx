@@ -6,23 +6,35 @@ import {
   StatusBar,
   useWindowDimensions,
 } from 'react-native';
+import {useAuth} from '../../context/AuthContext';
 
 export default function SplashScreen({navigation}) {
   const {width, height} = useWindowDimensions();
+  const {isAuthReady} = useAuth();
 
   useEffect(() => {
+    if (!isAuthReady) {
+      return undefined;
+    }
+
     const timer = setTimeout(() => {
       navigation.replace('Main');
     }, 2200);
 
     return () => clearTimeout(timer);
-  }, [navigation]);
+  }, [isAuthReady, navigation]);
 
   return (
     <ImageBackground
       source={require('../../assets/images/splash/splash.png')}
       resizeMode="cover"
-      style={{flex: 1, width, height, alignItems: 'center', justifyContent: 'center'}}
+      style={{
+        flex: 1,
+        width,
+        height,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       <StatusBar barStyle="light-content" backgroundColor="#062849" />
       <View style={{width: '78%', alignItems: 'center'}}>
