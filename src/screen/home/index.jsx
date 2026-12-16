@@ -104,7 +104,7 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.heroTitleAccent}>SALTWATER TACKLE</Text>
         </Text>
         <Text style={styles.heroBody}>
-          Built for the Bite, Designed for Serious Anglers.
+          Designed for Serious Anglers.
         </Text>
 
         <View style={styles.categoryRow}>
