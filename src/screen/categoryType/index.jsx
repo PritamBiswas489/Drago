@@ -7,8 +7,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
 import api from '../../config/frontApi.config';
+import {COLORS} from '../../theme/colors';
 import styles from './style';
 
 const SKELETON_TYPES = Array.from({length: 6}, (_, index) => ({
@@ -25,6 +28,7 @@ function SkeletonCard({opacity}) {
 }
 
 export default function CategoryTypeScreen({navigation, route}) {
+  const insets = useSafeAreaInsets();
   const category = route?.params?.category;
   const slug = category?.slug;
   const categoryId = category?.id;
@@ -162,8 +166,36 @@ export default function CategoryTypeScreen({navigation, route}) {
         data={isLoading ? SKELETON_TYPES : categoryTypes}
         numColumns={2}
         keyExtractor={item => String(item.id)}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          {paddingBottom: insets.bottom + 16},
+        ]}
         columnWrapperStyle={styles.columnWrapper}
+        ListHeaderComponent={
+          typeof category?.categorydesc === 'string' &&
+          category.categorydesc.trim() ? (
+            <View style={styles.descriptionCard}>
+              <View style={styles.descriptionHeader}>
+                <View style={styles.descriptionIconWrap}>
+                  <Icon
+                    name="information-circle-outline"
+                    size={21}
+                    color={COLORS.blue}
+                  />
+                </View>
+                <View style={styles.descriptionHeading}>
+                  {/* <Text style={styles.descriptionEyebrow}>ABOUT CATEGORY</Text> */}
+                  <Text style={styles.descriptionTitle}>
+                    {categoryTitle}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.descriptionText}>
+                {category.categorydesc.trim()}
+              </Text>
+            </View>
+          ) : null
+        }
         onRefresh={() => loadCategoryTypes(true)}
         refreshing={isRefreshing}
         renderItem={
