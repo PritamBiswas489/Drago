@@ -54,7 +54,10 @@ function formatDescription(description) {
 
 export default function ProductDetailsScreen({route, navigation}) {
   const insets = useSafeAreaInsets();
-  const initialProduct = route.params?.product || PRODUCTS[2];
+  const linkedSlug = route.params?.slug;
+  const initialProduct =
+    route.params?.product ||
+    (linkedSlug ? {product_slug: linkedSlug} : PRODUCTS[2]);
   const slug = initialProduct.product_slug;
   const {addCartItem} = useCart();
   const {isWishlisted, toggleWishlist} = useWishlist();
@@ -179,14 +182,24 @@ export default function ProductDetailsScreen({route, navigation}) {
   }, [loadProduct]);
 
   const handleShare = async () => {
+    const productSlug = product.product_slug || slug;
+    if (!productSlug) {
+      Alert.alert('Unable to share product', 'This product has no share link.');
+      return;
+    }
+
+    const productUrl = `https://dragocustomrods.com/product-details/${encodeURIComponent(
+      productSlug,
+    )}`;
+
     try {
       await Share.share({
-        message: `${productName}${
-          validPrice == null ? '' : ` - $${validPrice.toFixed(2)}`
-        }`,
+        title: productName || 'Drago Custom Rods',
+        message: `${productName || 'Drago Custom Rods'}\n${productUrl}`,
       });
     } catch (error) {
-      // Keep the product screen usable if the native share sheet is unavailable.
+      console.error('Failed to share product:', error);
+      Alert.alert('Unable to share product', 'Please try again.');
     }
   };
 

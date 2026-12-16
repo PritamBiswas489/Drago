@@ -8,6 +8,15 @@ import {CartProvider} from './src/context/CartContext';
 import {WishlistProvider} from './src/context/WishlistContext';
 import {AuthProvider} from './src/context/AuthContext';
 
+const linking = {
+  prefixes: ['https://dragocustomrods.com'],
+  config: {
+    screens: {
+      ProductDetails: 'product-details/:slug',
+    },
+  },
+};
+
 export default function App() {
   return (
     <AuthProvider>
@@ -15,7 +24,7 @@ export default function App() {
         <CartProvider>
           <SafeAreaProvider>
             <StatusBar backgroundColor={COLORS.navy} barStyle="light-content" />
-            <NavigationContainer>
+            <NavigationContainer linking={linking}>
               <RootNavigator />
             </NavigationContainer>
           </SafeAreaProvider>
