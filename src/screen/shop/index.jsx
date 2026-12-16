@@ -242,7 +242,7 @@ export default function ShopScreen({navigation, route}) {
             : 'Custom Rods'}
         </Text>
 
-        <View style={styles.headerActionsRight}>
+        {/* <View style={styles.headerActionsRight}>
           <TouchableOpacity
             style={styles.headerAction}
             activeOpacity={0.65}
@@ -256,7 +256,8 @@ export default function ShopScreen({navigation, route}) {
             }>
             <Icon name="swap-vertical" size={30} color="#FFFFFF" />
           </TouchableOpacity>
-        </View>
+        </View> */}
+        <View style={styles.headerActionsRight} />
       </View>
 
       {!isCategoryFiltered && filtersVisible ? (
