@@ -28,67 +28,87 @@ export default function CustomRodsScreen({ navigation }) {
   const [hasError, setHasError] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
+  const [galleryLoadError, setGalleryLoadError] = useState(false);
   const rodsRef = useRef([]);
   const nextPageRef = useRef(INITIAL_PAGE);
   const hasMoreRef = useRef(true);
   const requestInProgressRef = useRef(false);
+  const requestPromiseRef = useRef(null);
+  const galleryLoadPromiseRef = useRef(null);
 
-  const loadPage = useCallback(async (page, replace = false) => {
-    if (requestInProgressRef.current) {
-      return;
-    }
-
-    requestInProgressRef.current = true;
-    if (replace) {
-      setIsLoading(!rodsRef.current.length);
-      setIsRefreshing(Boolean(rodsRef.current.length));
-      setHasError(false);
-    } else {
-      setIsLoadingMore(true);
-      setLoadMoreError(false);
-    }
-
-    try {
-      const response = await api.get('/get-custom-rods', {
-        params: { per_page: PAGE_SIZE, page },
-      });
-      const pageData = response.data?.data;
-      if (
-        response.data?.status !== 'success' ||
-        !Array.isArray(pageData?.data)
-      ) {
-        throw new Error('Invalid custom rods response');
+  const loadPage = useCallback(
+    async (page, replace = false) => {
+      if (requestInProgressRef.current) {
+        return requestPromiseRef.current || false;
       }
 
-      const items = pageData.data.filter(
-        item => item && item.id != null && typeof item.image_url === 'string',
-      );
-      const currentItems = replace ? [] : rodsRef.current;
-      const existingIds = new Set(currentItems.map(item => String(item.id)));
-      const updatedItems = [
-        ...currentItems,
-        ...items.filter(item => !existingIds.has(String(item.id))),
-      ];
-      rodsRef.current = updatedItems;
-      setRods(updatedItems);
-      const currentPage = Number(pageData.current_page) || page;
-      const lastPage = Number(pageData.last_page) || currentPage;
-      nextPageRef.current = currentPage + 1;
-      hasMoreRef.current = currentPage < lastPage && items.length > 0;
-    } catch (error) {
-      console.error('Failed to load custom rods:', error);
+      requestInProgressRef.current = true;
       if (replace) {
-        setHasError(true);
+        setIsLoading(!rodsRef.current.length);
+        setIsRefreshing(Boolean(rodsRef.current.length));
+        setHasError(false);
       } else {
-        setLoadMoreError(true);
+        setIsLoadingMore(true);
+        setLoadMoreError(false);
       }
-    } finally {
-      requestInProgressRef.current = false;
-      setIsLoading(false);
-      setIsRefreshing(false);
-      setIsLoadingMore(false);
-    }
-  }, []);
+
+      const request = (async () => {
+        let succeeded = false;
+        try {
+          const response = await api.get('/get-custom-rods', {
+            params: { per_page: PAGE_SIZE, page },
+          });
+          const pageData = response.data?.data;
+          if (
+            response.data?.status !== 'success' ||
+            !Array.isArray(pageData?.data)
+          ) {
+            throw new Error('Invalid custom rods response');
+          }
+
+          const items = pageData.data.filter(
+            item =>
+              item && item.id != null && typeof item.image_url === 'string',
+          );
+          const currentItems = replace ? [] : rodsRef.current;
+          const existingIds = new Set(currentItems.map(item => String(item.id)));
+          const updatedItems = [
+            ...currentItems,
+            ...items.filter(item => !existingIds.has(String(item.id))),
+          ];
+          rodsRef.current = updatedItems;
+          setRods(updatedItems);
+          const currentPage = Number(pageData.current_page) || page;
+          const lastPage = Number(pageData.last_page) || currentPage;
+          nextPageRef.current = currentPage + 1;
+          hasMoreRef.current = currentPage < lastPage && items.length > 0;
+          succeeded = true;
+        } catch (error) {
+          console.error('Failed to load custom rods:', error);
+          if (replace) {
+            setHasError(true);
+          } else {
+            setLoadMoreError(true);
+          }
+        } finally {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
+        return succeeded;
+      })();
+      requestPromiseRef.current = request;
+
+      try {
+        return await request;
+      } finally {
+        requestInProgressRef.current = false;
+        requestPromiseRef.current = null;
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     loadPage(INITIAL_PAGE, true);
@@ -100,6 +120,37 @@ export default function CustomRodsScreen({ navigation }) {
     }
   }, [loadPage]);
 
+  const loadAllGalleryPages = useCallback(async () => {
+    if (!hasMoreRef.current || galleryLoadPromiseRef.current) {
+      return galleryLoadPromiseRef.current;
+    }
+
+    setIsLoadingGallery(true);
+    setGalleryLoadError(false);
+    const request = (async () => {
+      while (hasMoreRef.current) {
+        const succeeded = await loadPage(nextPageRef.current);
+        if (!succeeded) {
+          setGalleryLoadError(true);
+          break;
+        }
+      }
+    })();
+    galleryLoadPromiseRef.current = request;
+
+    try {
+      await request;
+    } finally {
+      galleryLoadPromiseRef.current = null;
+      setIsLoadingGallery(false);
+    }
+  }, [loadPage]);
+
+  const openGallery = index => {
+    setSelectedIndex(index);
+    loadAllGalleryPages();
+  };
+
   const selectedRod =
     selectedIndex == null ? null : rods[selectedIndex] || null;
 
@@ -107,7 +158,7 @@ export default function CustomRodsScreen({ navigation }) {
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.85}
-      onPress={() => setSelectedIndex(index)}
+      onPress={() => openGallery(index)}
       accessibilityRole="button"
       accessibilityLabel={`View custom rod image ${index + 1}`}
     >
@@ -231,7 +282,23 @@ export default function CustomRodsScreen({ navigation }) {
             >
               <Icon name="chevron-back" size={26} color="#FFFFFF" />
             </Pressable>
-            <Text style={styles.galleryCaption}>DRAGO CUSTOM RODS</Text>
+            {isLoadingGallery ? (
+              <Text style={styles.galleryCaption}>
+                Loading all gallery images...
+              </Text>
+            ) : galleryLoadError ? (
+              <Pressable
+                onPress={loadAllGalleryPages}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading all gallery images"
+              >
+                <Text style={styles.galleryCaption}>
+                  Couldn’t load all images · Tap to retry
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.galleryCaption}>DRAGO CUSTOM RODS</Text>
+            )}
             <Pressable
               style={[
                 styles.galleryNav,
