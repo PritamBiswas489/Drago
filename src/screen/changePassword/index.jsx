@@ -1,5 +1,6 @@
-import React, {useState} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -8,27 +9,46 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import AppHeader from '../../commonComponents/AppHeader';
 import api from '../../config/frontApi.config';
-import {useAuth} from '../../context/AuthContext';
-import {COLORS} from '../../theme/colors';
+import { useAuth } from '../../context/AuthContext';
+import { COLORS } from '../../theme/colors';
 import styles from './style';
 
-export default function ChangePasswordScreen({navigation}) {
+export default function ChangePasswordScreen({ navigation }) {
   const insets = useSafeAreaInsets();
-  const {logout, token} = useAuth();
+  const { logout, token } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const inputRefs = useRef({});
   const [passwordVisibility, setPasswordVisibility] = useState({
     current: false,
     new: false,
     confirm: false,
   });
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
+      setIsKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setIsKeyboardVisible(false);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const togglePasswordVisibility = field => {
     setPasswordVisibility(current => ({
@@ -92,11 +112,11 @@ export default function ChangePasswordScreen({navigation}) {
           'Server logout failed after password change; clearing local session:',
           logoutError,
         );
-        await logout({localOnly: true});
+        await logout({ localOnly: true });
       }
       navigation.reset({
         index: 0,
-        routes: [{name: 'Login'}],
+        routes: [{ name: 'Login' }],
       });
     } catch (error) {
       console.error('Password change failed:', error.message);
@@ -112,12 +132,17 @@ export default function ChangePasswordScreen({navigation}) {
   };
 
   const renderPasswordField = (field, label, value, onChangeText) => (
-    <View style={styles.field}>
+    <View style={[styles.field, isKeyboardVisible && styles.fieldCompact]}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <View style={styles.inputWrap}>
+      <View
+        style={[styles.inputWrap, isKeyboardVisible && styles.inputWrapCompact]}
+      >
         <Icon name="lock-closed-outline" size={20} color={COLORS.muted} />
         <TextInput
-          style={styles.input}
+          ref={ref => {
+            inputRefs.current[field] = ref;
+          }}
+          style={[styles.input, isKeyboardVisible && styles.inputCompact]}
           value={value}
           onChangeText={onChangeText}
           placeholder={label}
@@ -127,7 +152,14 @@ export default function ChangePasswordScreen({navigation}) {
           autoCorrect={false}
           editable={!isSubmitting}
           returnKeyType={field === 'confirm' ? 'done' : 'next'}
-          onSubmitEditing={field === 'confirm' ? changePassword : undefined}
+          onSubmitEditing={() => {
+            if (field === 'confirm') {
+              changePassword();
+              return;
+            }
+
+            inputRefs.current[field === 'current' ? 'new' : 'confirm']?.focus();
+          }}
         />
         <TouchableOpacity
           style={styles.visibilityButton}
@@ -155,28 +187,39 @@ export default function ChangePasswordScreen({navigation}) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          style={styles.scroll}
           contentContainerStyle={[
             styles.content,
-            {paddingBottom: insets.bottom + 24},
+            isKeyboardVisible && styles.contentCompact,
+            { paddingBottom: insets.bottom + 24 },
           ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.introCard}>
-            <View style={styles.introIcon}>
-              <Icon
-                name="shield-checkmark-outline"
-                size={25}
-                color={COLORS.blue}
-              />
+          {!isKeyboardVisible ? (
+            <View style={styles.introCard}>
+              <View style={styles.introIcon}>
+                <Icon
+                  name="shield-checkmark-outline"
+                  size={25}
+                  color={COLORS.blue}
+                />
+              </View>
+              <Text style={styles.title}>Secure your account</Text>
+              <Text style={styles.subtitle}>
+                Enter your current password, then choose a new one.
+              </Text>
             </View>
-            <Text style={styles.title}>Secure your account</Text>
-            <Text style={styles.subtitle}>
-              Enter your current password, then choose a new one.
-            </Text>
-          </View>
+          ) : null}
 
-          <View style={styles.formCard}>
+          <View
+            style={[
+              styles.formCard,
+              isKeyboardVisible && styles.formCardCompact,
+            ]}
+          >
             {renderPasswordField(
               'current',
               'Current password',

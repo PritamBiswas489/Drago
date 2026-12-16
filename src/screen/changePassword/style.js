@@ -1,5 +1,5 @@
-import {StyleSheet} from 'react-native';
-import {COLORS} from '../../theme/colors';
+import { StyleSheet } from 'react-native';
+import { COLORS } from '../../theme/colors';
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -9,9 +9,15 @@ const styles = StyleSheet.create({
   keyboardAvoidingView: {
     flex: 1,
   },
+  scroll: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     padding: 16,
+  },
+  contentCompact: {
+    paddingTop: 8,
   },
   introCard: {
     alignItems: 'center',
@@ -50,8 +56,14 @@ const styles = StyleSheet.create({
     borderColor: '#E6EDF2',
     padding: 18,
   },
+  formCardCompact: {
+    padding: 12,
+  },
   field: {
     marginBottom: 16,
+  },
+  fieldCompact: {
+    marginBottom: 10,
   },
   fieldLabel: {
     color: COLORS.ink,
@@ -69,6 +81,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FBFCFD',
     paddingHorizontal: 14,
   },
+  inputWrapCompact: {
+    minHeight: 48,
+  },
   input: {
     flex: 1,
     minHeight: 52,
@@ -76,6 +91,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginLeft: 10,
     paddingVertical: 0,
+  },
+  inputCompact: {
+    minHeight: 46,
   },
   visibilityButton: {
     width: 38,
