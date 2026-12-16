@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   View,
   Text,
   Image,
   ImageBackground,
   StatusBar,
-  Linking,
   ScrollView,
   TouchableOpacity,
   Pressable,
@@ -74,14 +72,9 @@ export default function HomeScreen({ navigation }) {
     }
   };
 
-  const openExternalLink = async url => {
+  const openSocialLink = (title, url) => {
     closeDrawer();
-    try {
-      await Linking.openURL(url);
-    } catch (error) {
-      console.error('Unable to open social media link:', error);
-      Alert.alert('Unable to open link', 'Please try again.');
-    }
+    navigation.navigate('SocialWeb', {title, url});
   };
 
   return (
@@ -285,13 +278,13 @@ export default function HomeScreen({ navigation }) {
                       key={item.label}
                       activeOpacity={0.75}
                       style={styles.drawerItem}
-                      onPress={() => openExternalLink(item.url)}>
+                      onPress={() => openSocialLink(item.label, item.url)}>
                       <View style={styles.drawerIconWrap}>
                         <Icon name={item.icon} size={20} color="#526777" />
                       </View>
                       <Text style={styles.drawerItemText}>{item.label}</Text>
                       <Icon
-                        name="open-outline"
+                        name="chevron-forward"
                         size={18}
                         color="#9AA8B3"
                       />
