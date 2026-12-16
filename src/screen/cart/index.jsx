@@ -22,13 +22,11 @@ export default function CartScreen({navigation}) {
     (total, item) => total + (Number(item.quantity) || 0),
     0,
   );
-  const subtotal = items.reduce(
+  const itemTotal = items.reduce(
     (total, item) =>
       total + Number(item.price) * (Number(item.quantity) || 0),
     0,
   );
-  const shipping = items.length ? 9.95 : 0;
-  const tax = subtotal * 0.08;
 
   const renderItem = ({item}) => {
     const quantity = Number(item.quantity) || 1;
@@ -121,18 +119,8 @@ export default function CartScreen({navigation}) {
       {items.length ? (
         <>
           <View style={styles.summary}>
-            <Text style={styles.line}>
-              Subtotal <Text>${subtotal.toFixed(2)}</Text>
-            </Text>
-            <Text style={styles.line}>
-              Shipping <Text>${shipping.toFixed(2)}</Text>
-            </Text>
-            <Text style={styles.line}>
-              Tax (8%) <Text>${tax.toFixed(2)}</Text>
-            </Text>
-            <View style={styles.divider} />
             <Text style={styles.total}>
-              Total <Text>${(subtotal + shipping + tax).toFixed(2)}</Text>
+              Item total <Text>${itemTotal.toFixed(2)}</Text>
             </Text>
           </View>
           <View
