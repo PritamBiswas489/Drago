@@ -1313,7 +1313,7 @@ export default function CheckoutScreen({navigation, route}) {
       <View
         style={[
           styles.footer,
-          {paddingBottom: Math.max(insets.bottom, 16)},
+          {paddingBottom: insets.bottom + 16},
         ]}>
         {step > 0 ? (
           <TouchableOpacity
