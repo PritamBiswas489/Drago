@@ -140,9 +140,9 @@ export default function CustomRodsScreen({ navigation }) {
               Explore custom rod builds from the Drago collection. Tap any photo
               to view it up close.
             </Text>
-            <Text style={styles.count}>
+            {/* <Text style={styles.count}>
               {rods.length ? `${rods.length} rods shown` : 'Custom rod gallery'}
-            </Text>
+            </Text> */}
           </View>
         }
         ListEmptyComponent={
