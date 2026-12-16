@@ -132,6 +132,7 @@ export default function CategoryTypeScreen({navigation, route}) {
           typeId: item.id,
           categoryTitle,
           typeName: item.typename,
+          typeDescription: item.typedesc,
         });
       }}
       accessibilityRole="button"

@@ -85,6 +85,7 @@ export default function ShopScreen({navigation, route}) {
 
   const categoryId = route?.params?.categoryId;
   const typeId = route?.params?.typeId;
+  const typeDescription = route?.params?.typeDescription;
   const isCategoryFiltered = categoryId != null;
   const isTypeFiltered = isCategoryFiltered && typeId != null;
 
@@ -294,12 +295,41 @@ export default function ShopScreen({navigation, route}) {
         }
         refreshing={isRefreshing}
         ListHeaderComponent={
-          isLoading ? (
-            <ActivityIndicator
-              style={styles.loadingIndicator}
-              size="large"
-              color={COLORS.navy}
-            />
+          typeDescription || isLoading ? (
+            <View>
+              {typeof typeDescription === 'string' &&
+              typeDescription.trim() ? (
+                <View style={styles.typeDescriptionCard}>
+                  <View style={styles.typeDescriptionHeader}>
+                    <View style={styles.typeDescriptionIconWrap}>
+                      <Icon
+                        name="information-circle-outline"
+                        size={21}
+                        color={COLORS.blue}
+                      />
+                    </View>
+                    <View style={styles.typeDescriptionHeading}>
+                      {/* <Text style={styles.typeDescriptionEyebrow}>
+                        ABOUT THIS PRODUCT TYPE
+                      </Text> */}
+                      <Text style={styles.typeDescriptionTitle}>
+                        {route?.params?.typeName || 'Product information'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.typeDescription}>
+                    {typeDescription.trim()}
+                  </Text>
+                </View>
+              ) : null}
+              {isLoading ? (
+                <ActivityIndicator
+                  style={styles.loadingIndicator}
+                  size="large"
+                  color={COLORS.navy}
+                />
+              ) : null}
+            </View>
           ) : null
         }
         ListEmptyComponent={
