@@ -21,6 +21,7 @@ import PaypalCheckoutScreen from '../screen/paypalCheckout';
 import PayPalReturnScreen from '../screen/payment/PayPalReturnScreen';
 import PaymentSuccessScreen from '../screen/payment/PaymentSuccessScreen';
 import PaymentCancelScreen from '../screen/payment/PaymentCancelScreen';
+import PolicyScreen from '../screen/policies';
 import LoginScreen from '../screen/auth/login';
 import RegisterScreen from '../screen/auth/register';
 import {COLORS} from '../theme/colors';
@@ -125,6 +126,9 @@ export default function RootNavigator() {
       <Stack.Screen name="PayPalReturn" component={PayPalReturnScreen} />
       <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
       <Stack.Screen name="PaymentCancel" component={PaymentCancelScreen} />
+      <Stack.Screen name="PrivacyPolicy" component={PolicyScreen} />
+      <Stack.Screen name="TermsAndConditions" component={PolicyScreen} />
+      <Stack.Screen name="ShippingReturns" component={PolicyScreen} />
     </Stack.Navigator>
   );
 }

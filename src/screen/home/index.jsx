@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   View,
   Text,
   Image,
   ImageBackground,
   StatusBar,
+  Linking,
+  ScrollView,
   TouchableOpacity,
   Pressable,
   Dimensions,
@@ -31,6 +34,25 @@ const drawerLinks = [
   // { label: 'My Account', icon: 'person-outline', route: 'Account' },
 ];
 
+const policyLinks = [
+  {label: 'Privacy Policy', icon: 'shield-checkmark-outline', route: 'PrivacyPolicy'},
+  {label: 'Terms and Conditions', icon: 'document-text-outline', route: 'TermsAndConditions'},
+  {label: 'Shipping & Return Policy', icon: 'cube-outline', route: 'ShippingReturns'},
+];
+
+const socialLinks = [
+  {
+    label: 'Facebook',
+    icon: 'logo-facebook',
+    url: 'https://www.facebook.com/dragocustomrods',
+  },
+  {
+    label: 'Instagram',
+    icon: 'logo-instagram',
+    url: 'https://www.instagram.com/k_huynh1220/channe',
+  },
+];
+
 export default function HomeScreen({ navigation }) {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const drawerWidth = Dimensions.get('window').width * 0.82;
@@ -49,6 +71,16 @@ export default function HomeScreen({ navigation }) {
       navigation.navigate('Cart');
     } else {
       navigation.navigate(route);
+    }
+  };
+
+  const openExternalLink = async url => {
+    closeDrawer();
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      console.error('Unable to open social media link:', error);
+      Alert.alert('Unable to open link', 'Please try again.');
     }
   };
 
@@ -165,63 +197,107 @@ export default function HomeScreen({ navigation }) {
               </View>
 
               <View style={styles.drawerBody}>
-                <Text style={styles.drawerSectionTitle}>EXPLORE</Text>
-                {drawerLinks.map((item, index) => (
-                  <TouchableOpacity
-                    key={item.route}
-                    activeOpacity={0.75}
-                    style={[
-                      styles.drawerItem,
-                      index === 0 && styles.drawerItemActive,
-                    ]}
-                    onPress={() => goTo(item.route)}
-                  >
-                    {index === 0 ? (
-                      <View style={styles.drawerActiveMarker} />
-                    ) : null}
-                    <View
+                <ScrollView
+                  style={styles.drawerScroll}
+                  contentContainerStyle={styles.drawerScrollContent}
+                  showsVerticalScrollIndicator={false}>
+                  <Text style={styles.drawerSectionTitle}>EXPLORE</Text>
+                  {drawerLinks.map((item, index) => (
+                    <TouchableOpacity
+                      key={item.route}
+                      activeOpacity={0.75}
                       style={[
-                        styles.drawerIconWrap,
-                        index === 0 && styles.drawerIconWrapActive,
+                        styles.drawerItem,
+                        index === 0 && styles.drawerItemActive,
                       ]}
-                    >
-                      <Icon
-                        name={item.icon}
-                        size={21}
-                        color={index === 0 ? '#0878C9' : '#526777'}
-                      />
-                    </View>
-                    <Text
-                      style={[
-                        styles.drawerItemText,
-                        index === 0 && styles.drawerItemTextActive,
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                    <Icon name="chevron-forward" size={18} color="#9AA8B3" />
-                  </TouchableOpacity>
-                ))}
-
-                <View style={styles.drawerDivider} />
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  style={styles.drawerItem}
-                  onPress={() => goTo('Cart')}
-                >
-                  <View style={styles.drawerIconWrap}>
-                    <Icon name="cart-outline" size={21} color="#526777" />
-                  </View>
-                  <Text style={styles.drawerItemText}>Shopping Cart</Text>
-                  {cartCount ? (
-                    <View style={styles.drawerCartCount}>
-                      <Text style={styles.drawerCartCountText}>
-                        {cartCount}
+                      onPress={() => goTo(item.route)}>
+                      {index === 0 ? (
+                        <View style={styles.drawerActiveMarker} />
+                      ) : null}
+                      <View
+                        style={[
+                          styles.drawerIconWrap,
+                          index === 0 && styles.drawerIconWrapActive,
+                        ]}>
+                        <Icon
+                          name={item.icon}
+                          size={21}
+                          color={index === 0 ? '#0878C9' : '#526777'}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          styles.drawerItemText,
+                          index === 0 && styles.drawerItemTextActive,
+                        ]}>
+                        {item.label}
                       </Text>
-                    </View>
-                  ) : null}
-                </TouchableOpacity>
+                      <Icon
+                        name="chevron-forward"
+                        size={18}
+                        color="#9AA8B3"
+                      />
+                    </TouchableOpacity>
+                  ))}
 
+                  <View style={styles.drawerDivider} />
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    style={styles.drawerItem}
+                    onPress={() => goTo('Cart')}>
+                    <View style={styles.drawerIconWrap}>
+                      <Icon name="cart-outline" size={21} color="#526777" />
+                    </View>
+                    <Text style={styles.drawerItemText}>Shopping Cart</Text>
+                    {cartCount ? (
+                      <View style={styles.drawerCartCount}>
+                        <Text style={styles.drawerCartCountText}>
+                          {cartCount}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+
+                  <View style={styles.drawerDivider} />
+                  <Text style={styles.drawerSectionTitle}>INFORMATION</Text>
+                  {policyLinks.map(item => (
+                    <TouchableOpacity
+                      key={item.route}
+                      activeOpacity={0.75}
+                      style={styles.drawerItem}
+                      onPress={() => goTo(item.route)}>
+                      <View style={styles.drawerIconWrap}>
+                        <Icon name={item.icon} size={20} color="#526777" />
+                      </View>
+                      <Text style={styles.drawerItemText}>{item.label}</Text>
+                      <Icon
+                        name="chevron-forward"
+                        size={18}
+                        color="#9AA8B3"
+                      />
+                    </TouchableOpacity>
+                  ))}
+
+                  <View style={styles.drawerDivider} />
+                  <Text style={styles.drawerSectionTitle}>FOLLOW US</Text>
+                  {socialLinks.map(item => (
+                    <TouchableOpacity
+                      key={item.label}
+                      activeOpacity={0.75}
+                      style={styles.drawerItem}
+                      onPress={() => openExternalLink(item.url)}>
+                      <View style={styles.drawerIconWrap}>
+                        <Icon name={item.icon} size={20} color="#526777" />
+                      </View>
+                      <Text style={styles.drawerItemText}>{item.label}</Text>
+                      <Icon
+                        name="open-outline"
+                        size={18}
+                        color="#9AA8B3"
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
                 <View style={styles.drawerFooter}>
                   <Text style={styles.drawerFooterTitle}>DRAGO CUSTOM RODS</Text>
                   <Text style={styles.drawerFooterText}>

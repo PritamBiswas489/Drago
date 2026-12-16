@@ -202,6 +202,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 23,
   },
+  drawerScroll: {
+    flex: 1,
+  },
+  drawerScrollContent: {
+    paddingBottom: 12,
+  },
   drawerSectionTitle: {
     color: '#8A98A4',
     fontSize: 11,
