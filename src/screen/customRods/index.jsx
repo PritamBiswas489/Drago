@@ -5,13 +5,13 @@ import {
   Image,
   Modal,
   Pressable,
-  SafeAreaView,
   StatusBar,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import AppHeader from '../../commonComponents/AppHeader';
 import api from '../../config/frontApi.config';
 import { COLORS } from '../../theme/colors';
@@ -196,7 +196,7 @@ export default function CustomRodsScreen({ navigation }) {
         animationType="fade"
         onRequestClose={() => setSelectedIndex(null)}
       >
-        <SafeAreaView style={styles.gallery}>
+        <SafeAreaView style={styles.gallery} edges={['top', 'bottom']}>
           <StatusBar backgroundColor="#07131D" barStyle="light-content" />
           <View style={styles.galleryHeader}>
             <Text style={styles.galleryCount}>
