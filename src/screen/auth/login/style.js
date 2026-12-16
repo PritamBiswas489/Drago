@@ -2,6 +2,12 @@ import {StyleSheet} from 'react-native';
 import {COLORS} from '../../../theme/colors';
 
 const styles = StyleSheet.create({
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
   page: {
     flexGrow: 1,
     backgroundColor: COLORS.background,
@@ -13,6 +19,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navyDeep,
     paddingHorizontal: 24,
     paddingTop: 48,
+  },
+  heroCompact: {
+    height: 120,
+    paddingTop: 0,
   },
   heroOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -69,6 +79,9 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     backgroundColor: '#FFFFFF',
+  },
+  formCardCompact: {
+    paddingTop: 16,
   },
   eyebrow: {
     color: COLORS.orange,

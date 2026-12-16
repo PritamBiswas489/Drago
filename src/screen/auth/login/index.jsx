@@ -1,7 +1,10 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
+  Keyboard,
+  KeyboardAvoidingView,
   Image,
   ImageBackground,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -21,6 +24,22 @@ export default function LoginScreen({navigation, route}) {
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const passwordInputRef = useRef(null);
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
+      setIsKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setIsKeyboardVisible(false);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const handleLogin = async () => {
     if (isSubmitting) {
@@ -62,17 +81,22 @@ export default function LoginScreen({navigation, route}) {
   };
 
   return (
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoidingView}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView
+      style={styles.scroll}
       contentContainerStyle={[
         styles.page,
         {paddingBottom: Math.max(insets.bottom, 24)},
       ]}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}>
       <ImageBackground
         source={require('../../../assets/images/splash/splash.png')}
         resizeMode="cover"
-        style={styles.hero}>
+        style={[styles.hero, isKeyboardVisible && styles.heroCompact]}>
         <View style={styles.heroOverlay} />
         <TouchableOpacity
           style={[styles.backButton, {top: insets.top + 8}]}
@@ -85,26 +109,40 @@ export default function LoginScreen({navigation, route}) {
           accessibilityLabel="Go back">
           <Icon name="chevron-back" size={28} color="#FFFFFF" />
         </TouchableOpacity>
-        <View style={styles.logoPanel}>
-          <Image
-            source={require('../../../assets/images/splash/logo 5.png')}
-            resizeMode="contain"
-            style={styles.logo}
-            accessibilityLabel="Drago Custom Rods"
-          />
-        </View>
-        <View style={styles.heroMessage}>
-          <Icon name="water-outline" size={18} color="#BEEBFF" />
-          <Text style={styles.heroCaption}>GEAR UP FOR YOUR NEXT ADVENTURE</Text>
-        </View>
+        {!isKeyboardVisible ? (
+          <>
+            <View style={styles.logoPanel}>
+              <Image
+                source={require('../../../assets/images/splash/logo 5.png')}
+                resizeMode="contain"
+                style={styles.logo}
+                accessibilityLabel="Drago Custom Rods"
+              />
+            </View>
+            <View style={styles.heroMessage}>
+              <Icon name="water-outline" size={18} color="#BEEBFF" />
+              <Text style={styles.heroCaption}>
+                GEAR UP FOR YOUR NEXT ADVENTURE
+              </Text>
+            </View>
+          </>
+        ) : null}
       </ImageBackground>
 
-      <View style={styles.formCard}>
-        <Text style={styles.eyebrow}>SIGN IN</Text>
+      <View
+        style={[
+          styles.formCard,
+          isKeyboardVisible && styles.formCardCompact,
+        ]}>
+        {!isKeyboardVisible ? (
+          <Text style={styles.eyebrow}>SIGN IN</Text>
+        ) : null}
         <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>
-          Sign in to manage your account and orders.
-        </Text>
+        {!isKeyboardVisible ? (
+          <Text style={styles.subtitle}>
+            Sign in to manage your account and orders.
+          </Text>
+        ) : null}
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel}>EMAIL ADDRESS</Text>
@@ -123,6 +161,7 @@ export default function LoginScreen({navigation, route}) {
               onChangeText={setEmail}
               editable={!isSubmitting}
               returnKeyType="next"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
           </View>
         </View>
@@ -132,6 +171,7 @@ export default function LoginScreen({navigation, route}) {
           <View style={styles.inputWrap}>
             <Icon name="lock-closed-outline" size={20} color="#8293A0" />
             <TextInput
+              ref={passwordInputRef}
               placeholder="Enter your password"
               placeholderTextColor="#9AA7B1"
               style={styles.input}
@@ -197,5 +237,6 @@ export default function LoginScreen({navigation, route}) {
         </View> */}
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
