@@ -543,7 +543,7 @@ export default function ProductDetailsScreen({route, navigation}) {
         <View
           style={[
             styles.bottomAction,
-            {paddingBottom: Math.max(insets.bottom, 12)},
+            {paddingBottom: insets.bottom + 16},
           ]}>
           <TouchableOpacity
             style={styles.addToCartButton}
