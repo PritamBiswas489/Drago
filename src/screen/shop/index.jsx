@@ -10,6 +10,7 @@ import {
   StatusBar,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {PRODUCTS} from '../../data/products';
 import api from '../../config/frontApi.config';
 import {COLORS} from '../../theme/colors';
@@ -72,6 +73,7 @@ function mapApiProduct(product) {
 }
 
 export default function ShopScreen({navigation, route}) {
+  const insets = useSafeAreaInsets();
   const [activeFilter, setActiveFilter] = useState('All');
   const [filtersVisible, setFiltersVisible] = useState(true);
   const [sortAscending, setSortAscending] = useState(true);
@@ -286,7 +288,10 @@ export default function ShopScreen({navigation, route}) {
         numColumns={2}
         keyExtractor={item => item.id}
         renderItem={renderProduct}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          {paddingBottom: insets.bottom + 22},
+        ]}
         columnWrapperStyle={styles.columnWrapper}
         showsVerticalScrollIndicator={false}
         extraData={wishlistItems}
